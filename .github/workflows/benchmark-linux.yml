@@ -1,0 +1,42 @@
+# Runs the comparison with PyTorch's debug mode on Linux. Started by hand, because it takes about
+# 20 minutes: Actions tab > benchmark-linux > Run workflow. The results are attached to the run.
+name: benchmark-linux
+
+on:
+  workflow_dispatch:
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install (CPU-only PyTorch)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e .
+      - name: Machine
+        run: |
+          nproc
+          lscpu | head -20
+          python -m torch.utils.collect_env
+      - name: Comparison (cases and public reports)
+        run: python benchmarks/run_comparison.py --timeout 60
+      - name: Scale test (small transformer)
+        run: python benchmarks/run_scale.py --timeout 900
+      - name: Show results
+        if: always()
+        run: cat benchmarks/last_run.md
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-linux-results
+          path: |
+            benchmarks/last_run.md
+            benchmarks/last_run.json
+            benchmarks/scale_run.json
+            benchmarks/logs/
