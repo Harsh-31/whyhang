@@ -1,0 +1,136 @@
+{
+  "machine": {
+    "os": "macOS 26.5.1 (arm64)",
+    "cpu": "Apple M5",
+    "cpu_count": 10,
+    "python": "3.12.14",
+    "torch": "2.16.0",
+    "whyhang_commit": "39ef73d"
+  },
+  "timeout_seconds": 900,
+  "runs": [
+    {
+      "tool": "PyTorch DETAIL",
+      "time_limit_reached": false,
+      "seconds_until_first_rank_stopped": 181.7,
+      "mismatch_reported": true,
+      "ranks_named": [
+        0,
+        3
+      ],
+      "most_named_rank": "3",
+      "still_running_after_check": [],
+      "seconds_total": 181.7,
+      "epoch_end_seconds_by_rank": [
+        180.3
+      ],
+      "last_step_by_rank": [
+        [
+          "350",
+          "162.2"
+        ],
+        [
+          "350",
+          "162.2"
+        ],
+        [
+          "350",
+          "162.2"
+        ],
+        [
+          "350",
+          "162.2"
+        ]
+      ],
+      "exit_codes": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "message": "[rank0]: RuntimeError: Detected mismatch between collectives on ranks. Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=442, OpType=ALLREDUCE, TensorShape=[4217808], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cpu, layout=Strided (default), "
+    },
+    {
+      "tool": "PyTorch normal",
+      "time_limit_reached": false,
+      "seconds_until_first_rank_stopped": 174.4,
+      "mismatch_reported": false,
+      "ranks_named": [],
+      "most_named_rank": null,
+      "still_running_after_check": [
+        0,
+        1,
+        2
+      ],
+      "seconds_total": 204.4,
+      "epoch_end_seconds_by_rank": [
+        173.3
+      ],
+      "last_step_by_rank": [
+        [
+          "350",
+          "155.8"
+        ],
+        [
+          "350",
+          "155.8"
+        ],
+        [
+          "350",
+          "155.8"
+        ],
+        [
+          "350",
+          "155.8"
+        ]
+      ],
+      "exit_codes": [
+        -9,
+        -9,
+        -9,
+        -6
+      ],
+      "message": null
+    },
+    {
+      "tool": "whyhang",
+      "seconds": 0.7,
+      "exit_code": 1,
+      "result": "problem",
+      "stops_first": [
+        3
+      ],
+      "rank_correct": true,
+      "cause": "custom_sampler",
+      "batches": [
+        391,
+        391,
+        391,
+        390
+      ],
+      "methods": [
+        "indices"
+      ]
+    },
+    {
+      "tool": "whyhang --full",
+      "seconds": 0.6,
+      "exit_code": 1,
+      "result": "problem",
+      "stops_first": [
+        3
+      ],
+      "rank_correct": true,
+      "cause": "custom_sampler",
+      "batches": [
+        391,
+        391,
+        391,
+        390
+      ],
+      "methods": [
+        "samples"
+      ]
+    }
+  ]
+}

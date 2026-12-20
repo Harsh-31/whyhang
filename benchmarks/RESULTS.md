@@ -98,6 +98,38 @@ Likely cause:
   drop_last=True on the DataLoader does not fix this. ...
 ```
 
+## Scale test: a small transformer and 50,047 samples
+
+The four cases above train for about a second, so their times say little. This test trains a real (if small) model, to measure how long each tool needs when PyTorch has to train until the freeze.
+
+| | |
+|---|---|
+| Script | [`cases/scale_transformer.py`](cases/scale_transformer.py), run by [`run_scale.py`](run_scale.py) |
+| Model | Transformer, 4 layers, width 256, 4 heads, sequence length 128: 4,217,808 parameters |
+| Data | 50,047 token sequences, batch size 32, the uneven sampler of case a: ranks 0–2 get 391 batches, rank 3 gets 390 |
+| Training | 4 CPU ranks, 1 thread each, AdamW. Gradients averaged with one `all_reduce` per step, like a DDP bucket. DDP itself is not used because of the macOS crash below. |
+| Time limit | 15 minutes per run. **No run reached it.** |
+| Runs | Two complete runs |
+
+| Tool | Found it? | Seconds (run 1 / run 2) | Correct rank? | Cause explained? |
+|---|---|---|---|---|
+| PyTorch DETAIL | yes, at the end of epoch 1 | **226.2 / 181.7** | yes (rank 3, by 3 of 4 ranks) | partly: `ALLREDUCE` of shape [4217808] versus [1] |
+| PyTorch, normal run | no: rank 3 aborted with the Gloo error, ranks 0–2 were still frozen 30 s later | freeze began at 168.4 / 174.4 | no | no |
+| whyhang (fast path) | yes | **0.7 / 0.7** | yes (rank 3) | yes: custom sampler, with file and line |
+| whyhang `--full` (loads every sample) | yes | 0.6 / 0.6 | yes (rank 3) | yes |
+
+What this shows:
+
+- **PyTorch DETAIL needs the whole epoch.** It can only report the mismatch when training reaches it: here after 3 to 4 minutes of training on CPU. The time grows with the size of the model and the data, because DETAIL has to train until the freeze.
+- **whyhang does not train.** It took under a second, whether it only read indices or loaded all 50,047 samples.
+- **DETAIL's slowdown is not clear.** Training with DETAIL reached the end of epoch 1 34% later than without it in run 1 (224.6 s vs 167.3 s), but only 4% later in run 2 (180.3 s vs 173.3 s). Two runs are not enough to measure it.
+
+Be careful with these numbers:
+
+- **The samples here are cheap to make.** Each one is generated from its index, so `whyhang --full` loaded 50,047 samples in under a second. Real data that is read from disk, decoded or tokenized is slower, and `--full` time then grows with it. The fast path only reads indices, so it does not depend on how slow the samples are.
+- **Training on CPU is not training on GPUs.** On GPUs, the epoch would be much faster, but you pay for GPU time while waiting. We did not measure on GPUs.
+- **The bug is at the end of epoch 1.** If the uneven count only appears in a later epoch, for example because a sampler shuffles differently per epoch, DETAIL needs to train even longer. whyhang can check several epochs with `--epochs`.
+
 ## How much setup each tool needed
 
 | | PyTorch DETAIL | whyhang |
@@ -132,9 +164,9 @@ With `TORCH_DISTRIBUTED_DEBUG=INFO`, and without debug mode, DDP works. We have 
 
 - **We wrote the cases, and we also wrote whyhang.** Three of the four cases are the kind of bug that whyhang is built for. The cases are small and synthetic, not taken from real bug reports yet.
 - **Not tested on Linux or with GPUs.** DETAIL with DDP probably works on Linux, as most users run it there. With NCCL on GPUs, DETAIL may behave differently. All runs here are Gloo on CPU.
-- **The seconds say little about real jobs.** Here, one epoch of training takes about a second. In a real job, DETAIL only reports the problem when the job reaches it, often at the end of the first epoch, which can be hours of GPU time. whyhang's time depends on how fast the sampler or stream can be read, not on training. We did not measure either at real scale.
-- **We did not measure DETAIL's slowdown** of normal training.
-- **One machine, two runs.**
+- **The seconds of the four cases say little about real jobs**, because each trains for about a second. The scale test above is closer, but it is still a small model on CPU, not a real job on GPUs.
+- **DETAIL's slowdown of normal training is not clear**: 34% in one run and 4% in the other (see the scale test).
+- **One machine, two runs** of each test.
 
 ## Run it yourself
 
@@ -142,9 +174,10 @@ From the repository root, with whyhang installed (`pip install -e .`):
 
 ```bash
 python benchmarks/run_comparison.py --timeout 60
+python benchmarks/run_scale.py --timeout 900    # the scale test, about 7 minutes
 ```
 
-It writes the table to `benchmarks/last_run.md`, all details to `benchmarks/last_run.json`, and the log of every rank to `benchmarks/logs/`. The full run takes about 5 minutes, because the four normal runs wait for the time limit.
+`run_comparison.py` writes the table to `benchmarks/last_run.md` and all details to `benchmarks/last_run.json`. `run_scale.py` writes `benchmarks/scale_run.json`. Both write the log of every rank to `benchmarks/logs/`. The full run takes about 5 minutes, because the four normal runs wait for the time limit.
 
 The exact commands it runs, for one case:
 
