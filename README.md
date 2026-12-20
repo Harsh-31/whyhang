@@ -150,7 +150,7 @@ An "OK" means: every rank got the same number of batches in the epochs checked. 
 
 - **It found a bug whyhang cannot find.** In [case d](benchmarks/cases/case_d_different_operations.py), every rank gets the same data, but rank 0 calls `broadcast` while the others call `all_reduce`. Debug mode named the operations and rank 0. whyhang said "OK".
 - **It sees your real job**, with your real data and model. whyhang only looks at the DataLoader.
-- **It needs no code changes** on Linux: one environment variable.
+- **It needs no code changes** on Linux: one environment variable (not tested here, because DDP crashed with it on our Mac).
 
 What it does less well: it has to train until the freeze, it names the operation that differs but not the data problem behind it, and it often does not say clearly which rank is short. With 2 ranks, each rank blames the other. On macOS, it crashed every time when DDP was used, in PyTorch 2.11, 2.15 and 2.16 ([details](benchmarks/RESULTS.md#pytorch-crashes-with-detail-and-ddp-on-macos)).
 
