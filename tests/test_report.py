@@ -33,14 +33,33 @@ def test_compare_only_reports_what_is_certain(ranks, answer):
 
 def test_does_not_claim_who_is_first_while_another_rank_may_end_earlier():
     result = RunResult(epochs=[[ended(80), ended(90), stopped(3)]], stages=["count"] * 3)
-    code, text = build_report(result, "train:f", 300)
-    assert code == 1
-    assert "stops first" not in text
-    assert "<- ends here" in text
+    report = build_report(result, "train:f", 300)
+    assert report.exit_code == 1
+    assert "stops first" not in report.text
+    assert "<- ends here" in report.text
 
 
 def test_finds_a_difference_in_a_later_epoch():
     result = RunResult(epochs=[[ended(5), ended(5)], [ended(5), ended(4)]], stages=["count"] * 2)
-    code, text = build_report(result, "train:f", 300)
-    assert code == 1
-    assert "(epoch 1)" in text
+    report = build_report(result, "train:f", 300)
+    assert report.exit_code == 1
+    assert "(epoch 1)" in report.text
+
+
+def test_custom_sampler_without_evidence_is_not_blamed():
+    sampler = {"name": "Mine", "module": "train", "from_torch": False, "file": "t.py", "line": 3}
+    torch_class = {"name": "X", "module": "torch.utils.data", "from_torch": True}
+    info = {
+        "is_dataloader": True,
+        "iterable_dataset": False,
+        "dataset": torch_class,
+        "sampler": sampler,
+        "batch_sampler": torch_class,
+        "drop_last": False,
+    }
+    for samples, kind in [((8, 7), "custom_sampler"), ((8, 8), "unknown"), ((8, None), "unknown")]:
+        ranks = [RankEpoch(2, True, samples=samples[0]), RankEpoch(1, True, samples=samples[1])]
+        result = RunResult(epochs=[ranks], stages=["count"] * 2, infos=[info, info])
+        report = build_report(result, "train:f", 300)
+        assert report.exit_code == 1
+        assert report.data["cause"]["kind"] == kind

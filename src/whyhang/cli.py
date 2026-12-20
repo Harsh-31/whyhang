@@ -1,11 +1,13 @@
 """The `whyhang` command line."""
 
 import argparse
+import importlib.metadata
+import json
 import sys
 import traceback
 
 from whyhang.launcher import run_ranks
-from whyhang.report import EXIT_ERROR, EXIT_NOT_SURE, build_report
+from whyhang.report import EXIT_ERROR, EXIT_NOT_SURE, build_report, error_data
 
 EXIT_CODES_HELP = """\
 exit codes:
@@ -58,7 +60,7 @@ def target(text: str) -> str:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = Parser(
         prog="whyhang",
         description="Find uneven batch counts in multi-GPU PyTorch training. No GPU needed.",
         epilog=EXIT_CODES_HELP,
@@ -112,12 +114,44 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+class Parser(argparse.ArgumentParser):
+    """Like argparse, but with --json a mistake in the command is reported as JSON too."""
+
+    json_errors = False
+
+    def error(self, message):
+        if not self.json_errors:
+            super().error(message)
+        text = f"{self.prog}: error: {message}\nRun '{self.prog} --help' to see how to use it."
+        print_json(EXIT_ERROR, "error", text, error_data("command", message), None)
+        sys.exit(EXIT_ERROR)
+
+
+def print_json(exit_code, result, text, data, args):
+    output = {
+        "tool": "whyhang",
+        "version": _version(),
+        "result": result,
+        "exit_code": exit_code,
+        "target": args.target if args else None,
+        "world_size": args.world_size if args else None,
+        **data,
+        "report": text,
+    }
+    print(json.dumps(output, indent=2))
+
+
+def _version():
+    try:
+        return importlib.metadata.version("whyhang")
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    Parser.json_errors = "--json" in argv
     args = build_parser().parse_args(argv)
-    if args.json:
-        # Milestone 3 adds this.
-        print("ERROR: --json is not built yet. Run the command without it.", file=sys.stderr)
-        return EXIT_ERROR
     try:
         result = run_ranks(
             target=args.target,
@@ -127,14 +161,22 @@ def main(argv: list[str] | None = None) -> int:
             timeout=args.timeout,
             full=args.full,
         )
-        exit_code, text = build_report(result, args.target, args.timeout)
+        report = build_report(result, args.target, args.timeout)
+        exit_code, outcome, text, data = report.exit_code, report.result, report.text, report.data
     except KeyboardInterrupt:
-        print("Stopped before there was an answer.", file=sys.stderr)
-        return EXIT_NOT_SURE
+        exit_code, outcome = EXIT_NOT_SURE, "not_sure"
+        text = "NOT SURE: stopped before there was an answer."
+        data = error_data("stopped", "stopped before there was an answer")
     except Exception:
         # Python would exit with 1 here, which means "counts are different" for this tool.
-        traceback.print_exc()
-        print("ERROR: whyhang itself failed. Please report this as a bug.", file=sys.stderr)
-        return EXIT_ERROR
-    print(text, file=sys.stderr if exit_code == EXIT_ERROR else sys.stdout)
+        details = traceback.format_exc().rstrip()
+        exit_code, outcome = EXIT_ERROR, "error"
+        text = f"ERROR: whyhang itself failed. Please report this as a bug.\n\n{details}"
+        data = error_data("tool", "whyhang itself failed", traceback=details)
+
+    if args.json:
+        # Only JSON goes to stdout. Prints from user code already go to stderr.
+        print_json(exit_code, outcome, text, data, args)
+    else:
+        print(text, file=sys.stderr if exit_code == EXIT_ERROR else sys.stdout)
     return exit_code

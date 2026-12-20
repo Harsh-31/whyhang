@@ -1,5 +1,6 @@
 """Run the real command on small training files, with real processes and real PyTorch."""
 
+import json
 import os
 import signal
 import subprocess
@@ -53,7 +54,10 @@ def check(tmp_path):
         command = [COMMAND, "count", "train:build", "--world-size", str(world_size), *options]
         if not wait:
             return subprocess.Popen(command, cwd=tmp_path, stderr=subprocess.DEVNULL)
-        return subprocess.run(command, cwd=tmp_path, capture_output=True, text=True, timeout=120)
+        result = subprocess.run(command, cwd=tmp_path, capture_output=True, text=True, timeout=120)
+        # The report wraps long sentences, so tests look for words, not line breaks.
+        result.flat = " ".join(result.stdout.split())
+        return result
 
     return run
 
@@ -105,8 +109,9 @@ def build():
         *options,
     )
     assert result.returncode == 1, result.stderr
-    assert rank_line(result, 0).split() == ["rank", "0", "5"]
-    assert rank_line(result, 1).split() == ["rank", "1", "4", "<-", "stops", "first"]
+    # Columns: rank, batches, samples.
+    assert rank_line(result, 0).split() == ["rank", "0", "5", "10"]
+    assert rank_line(result, 1).split() == ["rank", "1", "4", "8", "<-", "stops", "first"]
     assert "Ranks 0 and 2 start batch 5, but rank 1 has no batch left." in result.stdout
     method = "loaded the real data" if options else "not loaded"
     assert method in result.stdout
@@ -396,3 +401,195 @@ def build():
     for address in addresses:
         for side in address.split("->"):
             assert side.startswith("127.0.0.1:"), address
+
+
+# --- milestone 3: causes, explanations and --json ---
+
+
+def line_of(code, text):
+    """Line number of `text` in the train.py that `check` writes."""
+    lines = (HEADER + code).splitlines()
+    return next(number for number, line in enumerate(lines, start=1) if text in line)
+
+
+UNEVEN_SAMPLER = """
+class Uneven(Sampler):
+    def __init__(self, size):
+        self.indices = range(RANK, size, int(os.environ["WORLD_SIZE"]))
+    def __iter__(self):
+        return iter(self.indices)
+    def __len__(self):
+        return len(self.indices)
+
+def build():
+    return DataLoader(Numbers(23), BATCH_SIZE, sampler=Uneven(23), drop_last=DROP_LAST)
+"""
+
+
+# 23 samples on 3 ranks: 8, 8 and 7.
+#   batches of 4 with drop_last=True: 2, 2 and 1
+#   batches of 1 without drop_last:   8, 8 and 7
+@pytest.mark.parametrize(("drop_last", "batch_size"), [(True, 4), (False, 1)])
+def test_custom_sampler_is_named_with_samples_per_rank(check, drop_last, batch_size):
+    code = f"DROP_LAST = {drop_last}\nBATCH_SIZE = {batch_size}\n" + UNEVEN_SAMPLER
+    result = check(code)
+    assert result.returncode == 1, result.stderr
+    line = line_of(code, "class Uneven(")
+    assert f'Custom sampler "Uneven" (train.py:{line}) gave rank 2 fewer samples' in result.flat
+    assert "samples" in result.stdout.splitlines()[2]
+    assert rank_line(result, 2).split()[3] == "7"
+    assert rank_line(result, 0).split()[3] == "8"
+    assert ("drop_last=True on the DataLoader does not fix this" in result.flat) == drop_last
+    assert "How to fix it:" in result.flat
+
+
+def test_custom_batch_sampler_is_named(check):
+    code = """
+class Batches(Sampler):
+    def __iter__(self):
+        return iter([[0, 1], [2, 3], [4, 5]][: 2 if RANK == 0 else 3])
+    def __len__(self):
+        return 3
+
+def build():
+    return DataLoader(Numbers(6), batch_sampler=Batches())
+"""
+    result = check(code)
+    assert result.returncode == 1, result.stderr
+    line = line_of(code, "class Batches(")
+    assert f'Custom batch sampler "Batches" (train.py:{line}) gave rank 0' in result.flat
+    # It says 3 batches on every rank, but rank 0 gives 2.
+    assert "rank 0 says 3, but gave 2" in result.flat
+
+
+def test_stream_is_named_with_file_and_line(check):
+    result = check(
+        "def build():\n    return DataLoader(Stream(4 if RANK == 2 else 6), batch_size=2)\n"
+    )
+    assert result.returncode == 1, result.stderr
+    line = line_of("", "class Stream(")
+    assert f'Dataset "Stream" (train.py:{line}) is an IterableDataset' in result.flat
+    assert "The stream ended earlier on rank 2." in result.flat
+
+
+def test_dataset_of_different_length_is_reported_as_unknown(check):
+    """A PyTorch sampler on data that differs per rank: no evidence against any one class."""
+    result = check("""
+def build():
+    data = Numbers(10 if RANK == 1 else 12)
+    return DataLoader(data, batch_size=2)
+""")
+    assert result.returncode == 1, result.stderr
+    assert "Cause unknown. Here is what we saw:" in result.flat
+    assert "Likely cause" not in result.flat
+    assert "different length on each rank: 12 on ranks 0 and 2; 10 on rank 1" in result.flat
+
+
+def test_custom_sampler_with_equal_samples_is_not_blamed(check):
+    """Different batch counts, but the custom sampler gave every rank the same samples."""
+    result = check("""
+class Same(FixedCount):
+    pass
+
+class Odd(DataLoader):
+    def __iter__(self):
+        batches = list(super().__iter__())
+        return iter(batches[:-1] if RANK == 0 else batches)
+
+def build():
+    return Odd(Numbers(10), batch_size=2, sampler=Same(10))
+""")
+    assert result.returncode == 1, result.stderr
+    assert "Cause unknown" in result.flat
+    assert "The sampler gave every rank 10 samples." in result.flat
+    assert "loaded the real data" in result.flat  # __iter__ is overridden: no fast path
+
+
+def test_something_that_is_not_a_dataloader_is_unknown(check):
+    code = """
+class Loader:
+    def __iter__(self):
+        return iter(range(3 if RANK == 0 else 4))
+
+def build():
+    return Loader()
+"""
+    result = check(code)
+    assert result.returncode == 1, result.stderr
+    assert "Cause unknown" in result.flat
+    assert f'"Loader" (train.py:{line_of(code, "class Loader")}), not a PyTorch' in result.flat
+
+
+def test_wrong_length_is_a_note_even_when_counts_match(check):
+    result = check("""
+class Lies(Stream):
+    def __len__(self):
+        return 10
+
+def build():
+    return DataLoader(Lies(3))
+""")
+    assert result.returncode == 0, result.stderr
+    assert "Note: len(loader) is not the real number of batches" in result.flat
+
+
+NOISY = """
+print("printed while importing")
+sys.stdout.write("written to sys.stdout\\n")
+os.write(1, b"written to file descriptor 1\\n")
+"""
+
+CASES = {
+    "ok": ("def build():\n    print('in build')\n    return DataLoader(Stream(2))\n", [], 0),
+    "problem": ("DROP_LAST, BATCH_SIZE = True, 4\n" + UNEVEN_SAMPLER, [], 1),
+    "crash": ("def build():\n    print('about to fail')\n    raise ValueError('bad')\n", [], 2),
+    "wrong name": ("def other():\n    pass\n", [], 2),
+    "init twice": ("dist.init_process_group('gloo')\n", [], 2),
+    "not sure": ("def build():\n    return DataLoader(Stream(None))\n", ["--max-batches", "3"], 3),
+}
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_json_gives_only_json_and_the_same_exit_code(check, case):
+    code, options, exit_code = CASES[case]
+    as_text = check(NOISY + code, *options)
+    as_json = check(NOISY + code, *options, "--json")
+
+    assert as_text.returncode == exit_code, as_text.stderr
+    assert as_json.returncode == exit_code, as_json.stderr
+    output = json.loads(as_json.stdout)  # fails if anything else is on stdout
+    assert output["exit_code"] == exit_code
+    assert "written to file descriptor 1" in as_json.stderr
+    assert "printed while importing" in as_json.stderr
+    # The text report is in the JSON as well, the same as without --json.
+    if exit_code == 2:
+        # Errors go to stderr, mixed with the prints. Which rank fails first can vary.
+        assert output["report"].startswith("ERROR: ")
+        assert output["report"].splitlines()[-1] in as_text.stderr
+        assert as_text.stdout == ""
+    else:
+        assert output["report"] == as_text.stdout.rstrip("\n")
+
+
+def test_json_fields_for_a_problem(check):
+    code = "DROP_LAST, BATCH_SIZE = True, 4\n" + UNEVEN_SAMPLER
+    output = json.loads(check(code, "--json").stdout)
+    assert output["result"] == "problem"
+    assert output["world_size"] == 3
+    assert output["problem"] == {"epoch": 0, "stops_first": [2]}
+    assert output["cause"]["kind"] == "custom_sampler"
+    assert output["cause"]["class"] == "Uneven"
+    assert output["cause"]["file"] == "train.py"
+    assert output["cause"]["line"] == line_of(code, "class Uneven(")
+    ranks = output["epochs"][0]["ranks"]
+    assert [rank["batches"] for rank in ranks] == [2, 2, 1]
+    assert [rank["samples"] for rank in ranks] == [8, 8, 7]
+    assert all(rank["finished"] for rank in ranks)
+
+
+def test_json_fields_for_an_error(check):
+    output = json.loads(check("def build():\n    raise ValueError('bad')\n", "--json").stdout)
+    assert output["result"] == "error"
+    assert output["error"]["kind"] == "crash"
+    assert output["error"]["stage"] == "function"
+    assert "ValueError: bad" in output["error"]["traceback"]

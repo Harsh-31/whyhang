@@ -24,6 +24,10 @@ class RankEpoch:
     count: int = 0
     finished: bool = False  # True: the data ended, so `count` is the true count.
     last_batch_size: int | None = None
+    # Evidence for the cause. Each is None when it could not be known.
+    samples: int | None = None  # how many samples the sampler gave this rank
+    reported_length: int | None = None  # what len(loader) said
+    dataset_length: int | None = None
 
 
 @dataclass
@@ -38,6 +42,7 @@ class RankError:
 class RunResult:
     epochs: list[list[RankEpoch]]  # epochs[epoch][rank]
     stages: list[str]
+    infos: list[dict | None] = field(default_factory=list)  # what each rank's loader is made of
     methods: set[str] = field(default_factory=set)
     error: RankError | None = None
     timed_out: bool = False
@@ -54,6 +59,7 @@ def run_ranks(target, world_size, epochs, max_batches, timeout, full) -> RunResu
     result = RunResult(
         epochs=[[RankEpoch() for _ in range(world_size)] for _ in range(epochs)],
         stages=["start"] * world_size,
+        infos=[None] * world_size,
     )
     processes = []
     connections = []
@@ -144,6 +150,12 @@ def _read_messages(result, rank, connection):
                 result.stages[rank] = values[0]
             elif kind == "method":
                 result.methods.add(values[0])
+            elif kind == "info":
+                result.infos[rank] = values[0]
+            elif kind == "evidence":
+                epoch, evidence = values
+                for name, value in evidence.items():
+                    setattr(result.epochs[epoch][rank], name, value)
             elif kind == "epoch":
                 epoch, finished, size = values
                 result.epochs[epoch][rank].finished = finished

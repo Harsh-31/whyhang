@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -46,6 +47,19 @@ def test_bad_commands_exit_with_2(arguments):
     assert error.value.code == 2
 
 
-def test_json_says_it_is_not_built_yet(capsys):
-    assert main(["count", "train:f", "--world-size", "2", "--json"]) == 2
-    assert "not built yet" in capsys.readouterr().err
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["count", "train:f", "--json"],
+        ["count", "train.py:f", "--world-size", "2", "--json"],
+        ["count", "--json", "train:f", "--world-size", "1"],
+    ],
+)
+def test_bad_command_with_json_prints_json_and_exits_with_2(arguments, capsys):
+    with pytest.raises(SystemExit) as error:
+        main(arguments)
+    assert error.value.code == 2
+    output = json.loads(capsys.readouterr().out)
+    assert output["exit_code"] == 2
+    assert output["result"] == "error"
+    assert output["error"]["kind"] == "command"
