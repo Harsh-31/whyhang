@@ -1,0 +1,271 @@
+{
+  "machine": {
+    "os": "macOS 26.5.1 (arm64)",
+    "cpu": "Apple M5",
+    "cpu_count": 10,
+    "python": "3.12.14",
+    "torch": "2.16.0",
+    "whyhang_commit": "59b76c4"
+  },
+  "timeout_seconds": 60,
+  "runs": [
+    {
+      "case": "case_a_custom_sampler",
+      "tool": "PyTorch normal",
+      "found": false,
+      "seconds": 60.0,
+      "rank_named": null,
+      "rank_correct": null,
+      "outcome": "frozen: ranks [0, 1, 2] still running at the time limit; ranks [3] had exited with an error",
+      "exit_codes": [
+        null,
+        null,
+        null,
+        -6
+      ],
+      "message": "Fatal Python error: Aborted"
+    },
+    {
+      "case": "case_a_custom_sampler",
+      "tool": "PyTorch detail-ddp",
+      "found": false,
+      "seconds": 1.6,
+      "rank_named": null,
+      "rank_correct": null,
+      "outcome": "PyTorch crashed (segmentation fault)",
+      "exit_codes": [
+        -11,
+        -11,
+        -11,
+        -11
+      ],
+      "message": "Fatal Python error: Segmentation fault"
+    },
+    {
+      "case": "case_a_custom_sampler",
+      "tool": "PyTorch detail-ar",
+      "found": true,
+      "seconds": 1.9,
+      "rank_named": 3,
+      "rank_correct": true,
+      "outcome": "mismatch reported by 4 of 4 ranks",
+      "exit_codes": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "message": "[rank0]: RuntimeError: Detected mismatch between collectives on ranks. Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=14, OpType=ALLREDUCE, TensorShape=[1, 16], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cpu, layout=Strided (default), req"
+    },
+    {
+      "case": "case_a_custom_sampler",
+      "tool": "whyhang",
+      "found": true,
+      "seconds": 0.6,
+      "rank_named": [
+        3
+      ],
+      "rank_correct": true,
+      "cause": "custom_sampler",
+      "cause_correct": true,
+      "outcome": "exit code 1 (problem)",
+      "exit_codes": [
+        1
+      ],
+      "message": "PROBLEM: ranks do not get the same number of batches (epoch 0)"
+    },
+    {
+      "case": "case_b_stream_ends_early",
+      "tool": "PyTorch normal",
+      "found": false,
+      "seconds": 60.1,
+      "rank_named": null,
+      "rank_correct": null,
+      "outcome": "frozen: ranks [0, 1, 3] still running at the time limit; ranks [2] had exited with an error",
+      "exit_codes": [
+        null,
+        null,
+        -6,
+        null
+      ],
+      "message": "Fatal Python error: Aborted"
+    },
+    {
+      "case": "case_b_stream_ends_early",
+      "tool": "PyTorch detail-ddp",
+      "found": false,
+      "seconds": 1.5,
+      "rank_named": null,
+      "rank_correct": null,
+      "outcome": "PyTorch crashed (segmentation fault)",
+      "exit_codes": [
+        -11,
+        -11,
+        -11,
+        -11
+      ],
+      "message": "Fatal Python error: Segmentation fault"
+    },
+    {
+      "case": "case_b_stream_ends_early",
+      "tool": "PyTorch detail-ar",
+      "found": true,
+      "seconds": 1.9,
+      "rank_named": 2,
+      "rank_correct": true,
+      "outcome": "mismatch reported by 4 of 4 ranks",
+      "exit_codes": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "message": "[rank0]: RuntimeError: Detected mismatch between collectives on ranks. Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=14, OpType=ALLREDUCE, TensorShape=[1, 16], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cpu, layout=Strided (default), req"
+    },
+    {
+      "case": "case_b_stream_ends_early",
+      "tool": "whyhang",
+      "found": true,
+      "seconds": 0.6,
+      "rank_named": [
+        2
+      ],
+      "rank_correct": true,
+      "cause": "iterable_dataset",
+      "cause_correct": true,
+      "outcome": "exit code 1 (problem)",
+      "exit_codes": [
+        1
+      ],
+      "message": "PROBLEM: ranks do not get the same number of batches (epoch 0)"
+    },
+    {
+      "case": "case_c_different_data_size",
+      "tool": "PyTorch normal",
+      "found": false,
+      "seconds": 60.0,
+      "rank_named": null,
+      "rank_correct": null,
+      "outcome": "frozen: ranks [0, 2, 3] still running at the time limit; ranks [1] had exited with an error",
+      "exit_codes": [
+        null,
+        -6,
+        null,
+        null
+      ],
+      "message": "Fatal Python error: Aborted"
+    },
+    {
+      "case": "case_c_different_data_size",
+      "tool": "PyTorch detail-ddp",
+      "found": false,
+      "seconds": 1.7,
+      "rank_named": null,
+      "rank_correct": null,
+      "outcome": "PyTorch crashed (segmentation fault)",
+      "exit_codes": [
+        -11,
+        -11,
+        -11,
+        -11
+      ],
+      "message": "Fatal Python error: Segmentation fault"
+    },
+    {
+      "case": "case_c_different_data_size",
+      "tool": "PyTorch detail-ar",
+      "found": true,
+      "seconds": 1.5,
+      "rank_named": 1,
+      "rank_correct": true,
+      "outcome": "mismatch reported by 4 of 4 ranks",
+      "exit_codes": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "message": "[rank0]: RuntimeError: Detected mismatch between collectives on ranks. Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=14, OpType=ALLREDUCE, TensorShape=[1, 16], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cpu, layout=Strided (default), req"
+    },
+    {
+      "case": "case_c_different_data_size",
+      "tool": "whyhang",
+      "found": true,
+      "seconds": 0.6,
+      "rank_named": [
+        1
+      ],
+      "rank_correct": true,
+      "cause": "different_data",
+      "cause_correct": true,
+      "outcome": "exit code 1 (problem)",
+      "exit_codes": [
+        1
+      ],
+      "message": "PROBLEM: ranks do not get the same number of batches (epoch 0)"
+    },
+    {
+      "case": "case_d_different_operations",
+      "tool": "PyTorch normal",
+      "found": false,
+      "seconds": 60.0,
+      "rank_named": null,
+      "rank_correct": null,
+      "outcome": "frozen: ranks [0, 1, 2, 3] still running at the time limit",
+      "exit_codes": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "message": null
+    },
+    {
+      "case": "case_d_different_operations",
+      "tool": "PyTorch detail-ddp",
+      "found": false,
+      "seconds": 1.6,
+      "rank_named": null,
+      "rank_correct": null,
+      "outcome": "PyTorch crashed (segmentation fault)",
+      "exit_codes": [
+        -11,
+        -11,
+        -11,
+        -11
+      ],
+      "message": "Fatal Python error: Segmentation fault"
+    },
+    {
+      "case": "case_d_different_operations",
+      "tool": "PyTorch detail-ar",
+      "found": true,
+      "seconds": 1.5,
+      "rank_named": 0,
+      "rank_correct": true,
+      "outcome": "mismatch reported by 4 of 4 ranks",
+      "exit_codes": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "message": "[rank0]: RuntimeError: Detected mismatch between collectives on ranks. Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=16, OpType=BROADCAST, TensorShape=[1], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cpu, layout=Strided (default), require"
+    },
+    {
+      "case": "case_d_different_operations",
+      "tool": "whyhang",
+      "found": false,
+      "seconds": 0.6,
+      "rank_named": null,
+      "rank_correct": null,
+      "cause": null,
+      "cause_correct": null,
+      "outcome": "exit code 0 (ok)",
+      "exit_codes": [
+        0
+      ],
+      "message": "OK: all 4 ranks got 8 batches (1 epoch checked)."
+    }
+  ]
+}
