@@ -32,7 +32,10 @@ def test_count_defaults_match_the_spec():
         [],
         ["count", "train:f"],
         ["count", "train:f", "--world-size", "0"],
+        ["count", "train:f", "--world-size", "1"],
         ["count", "train:f", "--world-size", "four"],
+        ["count", "train", "--world-size", "2"],
+        ["count", "train.py:f", "--world-size", "2"],
         ["count", "train:f", "--world-size", "2", "--timeout", "0"],
         ["count", "train:f", "--world-size", "2", "--timeout", "nan"],
     ],
@@ -43,6 +46,6 @@ def test_bad_commands_exit_with_2(arguments):
     assert error.value.code == 2
 
 
-def test_unfinished_count_does_not_look_like_success(capsys):
-    assert main(["count", "train:f", "--world-size", "2"]) == 2
-    assert "nothing was checked" in capsys.readouterr().err
+def test_json_says_it_is_not_built_yet(capsys):
+    assert main(["count", "train:f", "--world-size", "2", "--json"]) == 2
+    assert "not built yet" in capsys.readouterr().err
