@@ -8,3 +8,6 @@ dist/
 .DS_Store
 benchmarks/logs/
 drafts/
+
+# Project plan, kept local
+Build_Spec.md
