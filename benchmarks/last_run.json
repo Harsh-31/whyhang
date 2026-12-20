@@ -5,9 +5,9 @@
     "cpu_count": 10,
     "python": "3.12.14",
     "torch": "2.16.0",
-    "whyhang_commit": "59b76c4"
+    "whyhang_commit": "081a8af"
   },
-  "timeout_seconds": 60,
+  "timeout_seconds": 60.0,
   "runs": [
     {
       "case": "case_a_custom_sampler",
@@ -16,6 +16,7 @@
       "seconds": 60.0,
       "rank_named": null,
       "rank_correct": null,
+      "rank_votes": {},
       "outcome": "frozen: ranks [0, 1, 2] still running at the time limit; ranks [3] had exited with an error",
       "exit_codes": [
         null,
@@ -32,6 +33,7 @@
       "seconds": 1.6,
       "rank_named": null,
       "rank_correct": null,
+      "rank_votes": {},
       "outcome": "PyTorch crashed (segmentation fault)",
       "exit_codes": [
         -11,
@@ -45,9 +47,13 @@
       "case": "case_a_custom_sampler",
       "tool": "PyTorch detail-ar",
       "found": true,
-      "seconds": 1.9,
+      "seconds": 1.5,
       "rank_named": 3,
       "rank_correct": true,
+      "rank_votes": {
+        "0": 1,
+        "3": 3
+      },
       "outcome": "mismatch reported by 4 of 4 ranks",
       "exit_codes": [
         1,
@@ -81,6 +87,7 @@
       "seconds": 60.1,
       "rank_named": null,
       "rank_correct": null,
+      "rank_votes": {},
       "outcome": "frozen: ranks [0, 1, 3] still running at the time limit; ranks [2] had exited with an error",
       "exit_codes": [
         null,
@@ -97,6 +104,7 @@
       "seconds": 1.5,
       "rank_named": null,
       "rank_correct": null,
+      "rank_votes": {},
       "outcome": "PyTorch crashed (segmentation fault)",
       "exit_codes": [
         -11,
@@ -110,9 +118,13 @@
       "case": "case_b_stream_ends_early",
       "tool": "PyTorch detail-ar",
       "found": true,
-      "seconds": 1.9,
+      "seconds": 2.3,
       "rank_named": 2,
       "rank_correct": true,
+      "rank_votes": {
+        "0": 1,
+        "2": 3
+      },
       "outcome": "mismatch reported by 4 of 4 ranks",
       "exit_codes": [
         1,
@@ -126,7 +138,7 @@
       "case": "case_b_stream_ends_early",
       "tool": "whyhang",
       "found": true,
-      "seconds": 0.6,
+      "seconds": 0.7,
       "rank_named": [
         2
       ],
@@ -146,6 +158,7 @@
       "seconds": 60.0,
       "rank_named": null,
       "rank_correct": null,
+      "rank_votes": {},
       "outcome": "frozen: ranks [0, 2, 3] still running at the time limit; ranks [1] had exited with an error",
       "exit_codes": [
         null,
@@ -159,9 +172,10 @@
       "case": "case_c_different_data_size",
       "tool": "PyTorch detail-ddp",
       "found": false,
-      "seconds": 1.7,
+      "seconds": 1.5,
       "rank_named": null,
       "rank_correct": null,
+      "rank_votes": {},
       "outcome": "PyTorch crashed (segmentation fault)",
       "exit_codes": [
         -11,
@@ -175,9 +189,13 @@
       "case": "case_c_different_data_size",
       "tool": "PyTorch detail-ar",
       "found": true,
-      "seconds": 1.5,
+      "seconds": 1.7,
       "rank_named": 1,
       "rank_correct": true,
+      "rank_votes": {
+        "0": 1,
+        "1": 3
+      },
       "outcome": "mismatch reported by 4 of 4 ranks",
       "exit_codes": [
         1,
@@ -191,7 +209,7 @@
       "case": "case_c_different_data_size",
       "tool": "whyhang",
       "found": true,
-      "seconds": 0.6,
+      "seconds": 0.5,
       "rank_named": [
         1
       ],
@@ -211,6 +229,7 @@
       "seconds": 60.0,
       "rank_named": null,
       "rank_correct": null,
+      "rank_votes": {},
       "outcome": "frozen: ranks [0, 1, 2, 3] still running at the time limit",
       "exit_codes": [
         null,
@@ -224,9 +243,10 @@
       "case": "case_d_different_operations",
       "tool": "PyTorch detail-ddp",
       "found": false,
-      "seconds": 1.6,
+      "seconds": 1.5,
       "rank_named": null,
       "rank_correct": null,
+      "rank_votes": {},
       "outcome": "PyTorch crashed (segmentation fault)",
       "exit_codes": [
         -11,
@@ -240,9 +260,13 @@
       "case": "case_d_different_operations",
       "tool": "PyTorch detail-ar",
       "found": true,
-      "seconds": 1.5,
+      "seconds": 1.7,
       "rank_named": 0,
       "rank_correct": true,
+      "rank_votes": {
+        "0": 3,
+        "1": 1
+      },
       "outcome": "mismatch reported by 4 of 4 ranks",
       "exit_codes": [
         1,
@@ -266,6 +290,292 @@
         0
       ],
       "message": "OK: all 4 ranks got 8 batches (1 epoch checked)."
+    },
+    {
+      "case": "report_1_parquet_files_per_worker",
+      "tool": "PyTorch normal",
+      "found": false,
+      "seconds": 60.0,
+      "rank_named": null,
+      "rank_correct": null,
+      "rank_votes": {},
+      "outcome": "frozen: ranks [0, 1, 2] still running at the time limit; ranks [3] had exited with an error",
+      "exit_codes": [
+        null,
+        null,
+        null,
+        -6
+      ],
+      "message": "Fatal Python error: Aborted"
+    },
+    {
+      "case": "report_1_parquet_files_per_worker",
+      "tool": "PyTorch detail-ddp",
+      "found": false,
+      "seconds": 1.3,
+      "rank_named": null,
+      "rank_correct": null,
+      "rank_votes": {},
+      "outcome": "PyTorch crashed (segmentation fault)",
+      "exit_codes": [
+        -11,
+        -11,
+        -11,
+        -11
+      ],
+      "message": "Fatal Python error: Segmentation fault"
+    },
+    {
+      "case": "report_1_parquet_files_per_worker",
+      "tool": "PyTorch detail-ar",
+      "found": true,
+      "seconds": 12.7,
+      "rank_named": null,
+      "rank_correct": false,
+      "rank_votes": {
+        "0": 2,
+        "2": 2
+      },
+      "outcome": "mismatch reported by 4 of 4 ranks",
+      "exit_codes": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "message": "[rank0]: RuntimeError: Detected mismatch between collectives on ranks. Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=124, OpType=ALLREDUCE, TensorShape=[1, 16], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cpu, layout=Strided (default), re"
+    },
+    {
+      "case": "report_1_parquet_files_per_worker",
+      "tool": "whyhang",
+      "found": true,
+      "seconds": 13.6,
+      "rank_named": [
+        2,
+        3
+      ],
+      "rank_correct": true,
+      "cause": "iterable_dataset",
+      "cause_correct": true,
+      "outcome": "exit code 1 (problem)",
+      "exit_codes": [
+        1
+      ],
+      "message": "PROBLEM: ranks do not get the same number of batches (epoch 0)"
+    },
+    {
+      "case": "report_2_tar_files_by_rank",
+      "tool": "PyTorch normal",
+      "found": false,
+      "seconds": 60.0,
+      "rank_named": null,
+      "rank_correct": null,
+      "rank_votes": {},
+      "outcome": "frozen: ranks [1] still running at the time limit; ranks [0] had exited with an error",
+      "exit_codes": [
+        -6,
+        null
+      ],
+      "message": "Fatal Python error: Aborted"
+    },
+    {
+      "case": "report_2_tar_files_by_rank",
+      "tool": "PyTorch detail-ddp",
+      "found": false,
+      "seconds": 1.1,
+      "rank_named": null,
+      "rank_correct": null,
+      "rank_votes": {},
+      "outcome": "PyTorch crashed (segmentation fault)",
+      "exit_codes": [
+        -11,
+        -11
+      ],
+      "message": "Fatal Python error: Segmentation fault"
+    },
+    {
+      "case": "report_2_tar_files_by_rank",
+      "tool": "PyTorch detail-ar",
+      "found": true,
+      "seconds": 2.3,
+      "rank_named": null,
+      "rank_correct": false,
+      "rank_votes": {
+        "0": 1,
+        "1": 1
+      },
+      "outcome": "mismatch reported by 2 of 2 ranks",
+      "exit_codes": [
+        1,
+        1
+      ],
+      "message": "[rank0]: RuntimeError: Detected mismatch between collectives on ranks. Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=1280, OpType=ALLREDUCE, TensorShape=[1, 16], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cpu, layout=Strided (default), r"
+    },
+    {
+      "case": "report_2_tar_files_by_rank",
+      "tool": "whyhang",
+      "found": true,
+      "seconds": 0.5,
+      "rank_named": [
+        1
+      ],
+      "rank_correct": true,
+      "cause": "iterable_dataset",
+      "cause_correct": true,
+      "outcome": "exit code 1 (problem)",
+      "exit_codes": [
+        1
+      ],
+      "message": "PROBLEM: ranks do not get the same number of batches (epoch 0)"
+    },
+    {
+      "case": "report_3_split_dataset_by_node",
+      "tool": "PyTorch normal",
+      "found": false,
+      "seconds": 60.0,
+      "rank_named": null,
+      "rank_correct": null,
+      "rank_votes": {},
+      "outcome": "frozen: ranks [0, 1] still running at the time limit",
+      "exit_codes": [
+        null,
+        null
+      ],
+      "message": null
+    },
+    {
+      "case": "report_3_split_dataset_by_node",
+      "tool": "PyTorch detail-ddp",
+      "found": false,
+      "seconds": 1.1,
+      "rank_named": null,
+      "rank_correct": null,
+      "rank_votes": {},
+      "outcome": "PyTorch crashed (segmentation fault)",
+      "exit_codes": [
+        -11,
+        -11
+      ],
+      "message": "Fatal Python error: Segmentation fault"
+    },
+    {
+      "case": "report_3_split_dataset_by_node",
+      "tool": "PyTorch detail-ar",
+      "found": true,
+      "seconds": 1.1,
+      "rank_named": null,
+      "rank_correct": false,
+      "rank_votes": {
+        "0": 1,
+        "1": 1
+      },
+      "outcome": "mismatch reported by 2 of 2 ranks",
+      "exit_codes": [
+        1,
+        1
+      ],
+      "message": "[rank0]: RuntimeError: Detected mismatch between collectives on ranks. Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=2, OpType=ALLREDUCE, TensorShape=[1, 16], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cpu, layout=Strided (default), requ"
+    },
+    {
+      "case": "report_3_split_dataset_by_node",
+      "tool": "whyhang",
+      "found": true,
+      "seconds": 0.5,
+      "rank_named": [
+        1
+      ],
+      "rank_correct": true,
+      "cause": "iterable_dataset",
+      "cause_correct": true,
+      "outcome": "exit code 1 (problem)",
+      "exit_codes": [
+        1
+      ],
+      "message": "PROBLEM: ranks do not get the same number of batches (epoch 0)"
+    },
+    {
+      "case": "report_4_skipped_faulty_samples",
+      "tool": "PyTorch normal",
+      "found": false,
+      "seconds": 60.0,
+      "rank_named": null,
+      "rank_correct": null,
+      "rank_votes": {},
+      "outcome": "frozen: ranks [1, 3, 4, 5, 6, 7] still running at the time limit; ranks [0, 2] had exited with an error",
+      "exit_codes": [
+        -6,
+        null,
+        -6,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "message": "Fatal Python error: Aborted"
+    },
+    {
+      "case": "report_4_skipped_faulty_samples",
+      "tool": "PyTorch detail-ddp",
+      "found": false,
+      "seconds": 2.7,
+      "rank_named": null,
+      "rank_correct": null,
+      "rank_votes": {},
+      "outcome": "PyTorch crashed (segmentation fault)",
+      "exit_codes": [
+        -11,
+        -11,
+        -11,
+        -11,
+        -11,
+        -11,
+        -11,
+        -11
+      ],
+      "message": "Fatal Python error: Segmentation fault"
+    },
+    {
+      "case": "report_4_skipped_faulty_samples",
+      "tool": "PyTorch detail-ar",
+      "found": true,
+      "seconds": 2.2,
+      "rank_named": 0,
+      "rank_correct": true,
+      "rank_votes": {
+        "0": 6,
+        "1": 2
+      },
+      "outcome": "mismatch reported by 8 of 8 ranks",
+      "exit_codes": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "message": "[rank0]: RuntimeError: Detected mismatch between collectives on ranks. Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=22, OpType=ALLREDUCE, TensorShape=[1], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cpu, layout=Strided (default), require"
+    },
+    {
+      "case": "report_4_skipped_faulty_samples",
+      "tool": "whyhang",
+      "found": true,
+      "seconds": 0.8,
+      "rank_named": [
+        0,
+        2
+      ],
+      "rank_correct": true,
+      "cause": "iterable_dataset",
+      "cause_correct": true,
+      "outcome": "exit code 1 (problem)",
+      "exit_codes": [
+        1
+      ],
+      "message": "PROBLEM: ranks do not get the same number of batches (epoch 0)"
     }
   ]
 }

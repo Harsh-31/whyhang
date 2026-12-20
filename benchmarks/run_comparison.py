@@ -34,14 +34,23 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 CASES = HERE / "cases"
 LOGS = HERE / "logs"
-WORLD_SIZE = 4
+DEFAULT_WORLD_SIZE = 4
 
-# What is really wrong in each case: which rank is different, and what whyhang should say.
+# What is really wrong in each case: which ranks are different, and what whyhang should say.
 TRUTH = {
-    "case_a_custom_sampler": {"rank": 3, "cause": "custom_sampler", "uneven_batches": True},
-    "case_b_stream_ends_early": {"rank": 2, "cause": "iterable_dataset", "uneven_batches": True},
-    "case_c_different_data_size": {"rank": 1, "cause": "different_data", "uneven_batches": True},
-    "case_d_different_operations": {"rank": 0, "cause": None, "uneven_batches": False},
+    "case_a_custom_sampler": {"ranks": [3], "cause": "custom_sampler"},
+    "case_b_stream_ends_early": {"ranks": [2], "cause": "iterable_dataset"},
+    "case_c_different_data_size": {"ranks": [1], "cause": "different_data"},
+    "case_d_different_operations": {"ranks": [0], "cause": None},
+    # Reproductions of public bug reports: see the docstring of each file for the link.
+    "report_1_parquet_files_per_worker": {"ranks": [2, 3], "cause": "iterable_dataset"},
+    "report_2_tar_files_by_rank": {"ranks": [1], "cause": "iterable_dataset", "world": 2},
+    "report_3_split_dataset_by_node": {"ranks": [1], "cause": "iterable_dataset", "world": 2},
+    "report_4_skipped_faulty_samples": {"ranks": [0, 2], "cause": "iterable_dataset", "world": 8},
+}
+SETS = {
+    "cases": [name for name in TRUTH if name.startswith("case_")],
+    "reports": [name for name in TRUTH if name.startswith("report_")],
 }
 
 VARIANTS = {
@@ -54,11 +63,13 @@ VARIANTS = {
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--timeout", type=float, default=60, help="seconds per run (default 60)")
-    parser.add_argument("--cases", nargs="*", default=list(TRUTH), help="cases to run")
+    parser.add_argument("--set", choices=["cases", "reports", "all"], default="all")
+    parser.add_argument("--cases", nargs="*", help="run only these cases")
     args = parser.parse_args()
+    cases = args.cases or (list(TRUTH) if args.set == "all" else SETS[args.set])
 
     results = {"machine": machine(), "timeout_seconds": args.timeout, "runs": []}
-    for case in args.cases:
+    for case in cases:
         for variant, extra_env in VARIANTS.items():
             print(f"{case}: PyTorch {variant} ...", flush=True)
             results["runs"].append(run_pytorch(case, variant, extra_env, args.timeout))
@@ -72,20 +83,25 @@ def main():
     print(table)
 
 
+def world_size(case):
+    return TRUTH[case].get("world", DEFAULT_WORLD_SIZE)
+
+
 def run_pytorch(case, variant, extra_env, timeout):
+    world = world_size(case)
     folder = LOGS / case / variant
     folder.mkdir(parents=True, exist_ok=True)
     port = free_port()
     loopback = {"darwin": "lo0", "linux": "lo"}[sys.platform]
     processes = []
     start = time.monotonic()
-    for rank in range(WORLD_SIZE):
+    for rank in range(world):
         # Start from a clean environment: a debug setting left in the shell must not leak in.
         env = {k: v for k, v in os.environ.items() if k != "TORCH_DISTRIBUTED_DEBUG"}
         env.update(
             RANK=str(rank),
             LOCAL_RANK=str(rank),
-            WORLD_SIZE=str(WORLD_SIZE),
+            WORLD_SIZE=str(world),
             MASTER_ADDR="127.0.0.1",
             MASTER_PORT=str(port),
             GLOO_SOCKET_IFNAME=loopback,
@@ -120,7 +136,7 @@ def run_pytorch(case, variant, extra_env, timeout):
     if first_failure is None and any(p.returncode not in (0, None) for p in processes):
         first_failure = elapsed
 
-    logs = [(folder / f"rank{rank}.log").read_text(errors="replace") for rank in range(WORLD_SIZE)]
+    logs = [(folder / f"rank{rank}.log").read_text(errors="replace") for rank in range(world)]
     exit_codes = [
         None if rank in still_running else p.returncode for rank, p in enumerate(processes)
     ]
@@ -130,13 +146,16 @@ def run_pytorch(case, variant, extra_env, timeout):
 def grade_pytorch(case, variant, logs, exit_codes, still_running, elapsed, first_failure):
     truth = TRUTH[case]
     mismatch = [i for i, log in enumerate(logs) if "Detected mismatch between collectives" in log]
-    # Each rank's message names one other rank it disagrees with. Take the rank named most.
-    named = collections.Counter(
+    # Each rank's message names one other rank it disagrees with. Count the votes. A rank only
+    # counts as named when it has more votes than any other rank: a tie names nobody.
+    votes = collections.Counter(
         int(number) for log in logs for number in re.findall(r"but Rank (\d+) is running", log)
     )
-    named_rank = named.most_common(1)[0][0] if named else None
+    ranked = votes.most_common(2)
+    clear = ranked and (len(ranked) == 1 or ranked[0][1] > ranked[1][1])
+    named_rank = ranked[0][0] if clear else None
     if mismatch:
-        outcome = f"mismatch reported by {len(mismatch)} of {WORLD_SIZE} ranks"
+        outcome = f"mismatch reported by {len(mismatch)} of {len(logs)} ranks"
     elif any(code == -signal.SIGSEGV for code in exit_codes):
         outcome = "PyTorch crashed (segmentation fault)"
     elif still_running:
@@ -154,7 +173,8 @@ def grade_pytorch(case, variant, logs, exit_codes, still_running, elapsed, first
         "found": bool(mismatch),
         "seconds": round(first_failure if mismatch and first_failure else elapsed, 1),
         "rank_named": named_rank,
-        "rank_correct": named_rank == truth["rank"] if mismatch else None,
+        "rank_correct": (named_rank in truth["ranks"]) if mismatch else None,
+        "rank_votes": {str(rank): count for rank, count in sorted(votes.items())},
         "outcome": outcome,
         "exit_codes": exit_codes,
         "message": first_line_with(logs, "Detected mismatch") or last_error(logs),
@@ -167,7 +187,7 @@ def run_whyhang(case, timeout):
         "count",
         f"{case}:build_dataloader",
         "--world-size",
-        str(WORLD_SIZE),
+        str(world_size(case)),
         "--timeout",
         f"{timeout:g}",
         "--json",
@@ -191,7 +211,7 @@ def run_whyhang(case, timeout):
         "found": found,
         "seconds": round(elapsed, 1),
         "rank_named": stops_first,
-        "rank_correct": stops_first == [truth["rank"]] if found else None,
+        "rank_correct": stops_first == truth["ranks"] if found else None,
         "cause": cause,
         "cause_correct": cause == truth["cause"] if found else None,
         "outcome": f"exit code {done.returncode} ({output['result']})",
@@ -207,19 +227,24 @@ def markdown(results):
         f"PyTorch {machine_info['torch']}, Python {machine_info['python']}, "
         f"{machine_info['os']}, {machine_info['cpu']}.",
         "",
-        "| Case | Tool | Found? | Seconds | Rank named | Outcome |",
-        "|---|---|---|---|---|---|",
+        "| Case | Ranks | Tool | Found? | Seconds | Rank named | Cause (whyhang) | Outcome |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for run in results["runs"]:
         rank = run["rank_named"]
         if run["rank_correct"] is None:
             rank_text = "-"
+        elif rank is None:
+            rank_text = "unclear (tie)"
         else:
             rank_text = f"{rank} ({'correct' if run['rank_correct'] else 'wrong'})"
+        if run.get("rank_votes"):
+            votes = ", ".join(f"rank {r}: {n}" for r, n in run["rank_votes"].items())
+            rank_text += f"; votes {votes}"
         found = "yes" if run["found"] else "no"
         lines.append(
-            f"| {run['case']} | {run['tool']} | {found} | {run['seconds']} | {rank_text} "
-            f"| {run['outcome']} |"
+            f"| {run['case']} | {world_size(run['case'])} | {run['tool']} | {found} "
+            f"| {run['seconds']} | {rank_text} | {run.get('cause') or '-'} | {run['outcome']} |"
         )
     return "\n".join(lines) + "\n"
 

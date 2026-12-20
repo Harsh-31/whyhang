@@ -25,7 +25,9 @@ import sys
 import time
 from pathlib import Path
 
-from run_comparison import CASES, HERE, LOGS, WORLD_SIZE, clean, free_port, machine
+from run_comparison import CASES, HERE, LOGS, clean, free_port, machine
+
+WORLD_SIZE = 4
 
 CASE = "scale_transformer"
 EXPECTED_RANK = 3

@@ -130,6 +130,56 @@ Be careful with these numbers:
 - **Training on CPU is not training on GPUs.** On GPUs, the epoch would be much faster, but you pay for GPU time while waiting. We did not measure on GPUs.
 - **The bug is at the end of epoch 1.** If the uneven count only appears in a later epoch, for example because a sampler shuffles differently per epoch, DETAIL needs to train even longer. whyhang can check several epochs with `--epochs`.
 
+## Reproductions of public bug reports
+
+Four real reports, each reproduced as a small training script in [`cases/`](cases/). The docstring of each script links the report and says which details come from the report and which we chose because the report does not give them. We used the same training loop, time limit and method as for the four cases above.
+
+| # | Report | What happens | Ranks |
+|---|---|---|---|
+| 1 | [Iterable Dataset Reading from Disk - Hangs DDP](https://discuss.pytorch.org/t/iterable-dataset-reading-from-disk-hangs-ddp/197268) (PyTorch forum, 2024) | An IterableDataset splits parquet files across ranks and DataLoader workers with `np.array_split`. The poster confirmed that the hangs went away once every rank used the same number of batches. | 4 |
+| 2 | [Data missing with torchdata + ddp?](https://discuss.pytorch.org/t/data-missing-with-torchdata-ddp/161475) (PyTorch forum, 2022) | 17 tar files (16 x 5,120 entries and 1 x 2,730) are shared out by file over 2 GPUs. A PyTorch maintainer replied that it "should be hanging at the end of epoch caused by the unbalanced data". **The poster reported missing samples, not a hang**; the hang is the maintainer's prediction. | 2 |
+| 3 | [streaming datasets doesn't work properly with multi-node](https://github.com/huggingface/datasets/issues/6623) (huggingface/datasets #6623, 2024) | 5 samples, 2 GPUs, batch size 2, `split_dataset_by_node`: one GPU gets a second batch, the other gets nothing. | 2 |
+| 4 | [How to do distributed training when each data loader may have a different # of samples?](https://discuss.pytorch.org/t/how-to-do-distributed-training-when-each-data-loader-may-have-a-different-of-samples/162404) (PyTorch forum, 2022) and [pytorch/pytorch #85775](https://github.com/pytorch/pytorch/issues/85775) | 800 samples on 8 GPUs, about 10% faulty samples are skipped, so shards end at different times. A PyTorch maintainer agreed this was the likely cause. | 8 |
+
+What we changed to make them runnable without extra packages: report 1 uses lists in memory instead of parquet files, report 2 a plain IterableDataset instead of torchdata, report 3 the splitting rule from the `datasets` docstring instead of the `datasets` package, and report 4 a plain IterableDataset instead of DataPipes. In report 4, this moves the failure: the original timed out at the start of epoch 2, ours freezes at the end of epoch 1.
+
+### Results
+
+| # | Tool | Found it? | Seconds | Correct rank named? | Cause explained? |
+|---|---|---|---|---|---|
+| 1 | PyTorch, normal run | no: 3 ranks froze, rank 3 aborted | 60 (limit) | no | no |
+| 1 | PyTorch, DETAIL, DDP | no: PyTorch crashed | 1.3 | no | no |
+| 1 | PyTorch, DETAIL, plain all_reduce | **yes** | 12.7 | **unclear**: 2 ranks blame rank 0, 2 blame rank 2 (truth: ranks 2 and 3) | partly |
+| 1 | whyhang | **yes** | 13.6 | **yes** (ranks 2 and 3) | **yes**: IterableDataset, with file and line |
+| 2 | PyTorch, normal run | no: rank 1 froze, rank 0 aborted | 60 (limit) | no | no |
+| 2 | PyTorch, DETAIL, DDP | no: PyTorch crashed | 1.1 | no | no |
+| 2 | PyTorch, DETAIL, plain all_reduce | **yes** | 2.3 | **unclear**: each rank blames the other (truth: rank 1) | partly |
+| 2 | whyhang | **yes** | 0.5 | **yes** (rank 1) | **yes** |
+| 3 | PyTorch, normal run | no: both ranks froze | 60 (limit) | no | no |
+| 3 | PyTorch, DETAIL, DDP | no: PyTorch crashed | 1.1 | no | no |
+| 3 | PyTorch, DETAIL, plain all_reduce | **yes** | 1.1 | **unclear**: each rank blames the other (truth: rank 1) | partly |
+| 3 | whyhang | **yes** | 0.5 | **yes** (rank 1) | **yes** |
+| 4 | PyTorch, normal run | no: 6 ranks froze, ranks 0 and 2 aborted | 60 (limit) | no | no |
+| 4 | PyTorch, DETAIL, DDP | no: PyTorch crashed | 2.7 | no | no |
+| 4 | PyTorch, DETAIL, plain all_reduce | **yes** | 2.2 | **partly**: 6 of 8 ranks blame rank 0, 2 blame rank 1; rank 2 is not named (truth: ranks 0 and 2) | partly |
+| 4 | whyhang | **yes** | 0.8 | **yes** (ranks 0 and 2) | **yes** |
+
+What this shows:
+
+- **Both tools found all four.** DETAIL stopped the job in seconds instead of letting it freeze, every time.
+- **DETAIL is weak at naming the rank.** Each rank's message names one other rank it disagrees with. With 2 ranks, each one blames the other, so the messages alone do not say which rank ran out of data. You can work it out from the shapes in the messages: the short rank runs an `ALLREDUCE` of shape [1] while the others still average gradients of shape [1, 16]. With several short ranks, DETAIL named at most one of them.
+- **whyhang named every short rank and the cause in all four.** But all four reports are IterableDataset problems, the kind whyhang is built to find, and we chose these reports ourselves.
+- **Report 1 took 13 seconds with both tools.** It uses 2 DataLoader workers per rank, and on this Mac PyTorch takes about 10 seconds to close the workers at the end of an epoch. whyhang has to use the real DataLoader for an IterableDataset, so it pays this too.
+
+### Reports we found but did not use
+
+| Report | Why not |
+|---|---|
+| [Stucks on 8gpu training setting](https://discuss.pytorch.org/t/stucks-on-8gpu-training-setting/108788) | The poster later found the cause was their own `max_epochs` setting, not uneven batches. |
+| [DDP Training Hangs after completing Epoch](https://discuss.pytorch.org/t/ddp-training-hangs-after-completing-epoch/217935) | Ranks call different classifiers: different operations, not uneven batches. Like case d, whyhang would not find it. |
+| [Pytorch dataloader is freezing](https://discuss.pytorch.org/t/pytorch-dataloader-is-freezing/219939) | Cause confirmed (files sharded by rank), but no code, file counts or sizes, so we would have to guess. Also uses TorchRec model parallelism. |
+| [Best practice for uneven dataset sizes with DistributedDataParallel](https://discuss.pytorch.org/t/best-practice-for-uneven-dataset-sizes-with-distributeddataparallel/67308) | One GPU gets one extra batch, but the post does not say how the data was split. |
+
 ## How much setup each tool needed
 
 | | PyTorch DETAIL | whyhang |
@@ -162,7 +212,7 @@ With `TORCH_DISTRIBUTED_DEBUG=INFO`, and without debug mode, DDP works. We have 
 
 ## Limits of this comparison
 
-- **We wrote the cases, and we also wrote whyhang.** Three of the four cases are the kind of bug that whyhang is built for. The cases are small and synthetic, not taken from real bug reports yet.
+- **We wrote the cases, and we also wrote whyhang.** Three of the four cases are the kind of bug that whyhang is built for. The four public reports are real, but we chose them, filled in details they do not give, and all four are the kind of bug whyhang is built for.
 - **Not tested on Linux or with GPUs.** DETAIL with DDP probably works on Linux, as most users run it there. With NCCL on GPUs, DETAIL may behave differently. All runs here are Gloo on CPU.
 - **The seconds of the four cases say little about real jobs**, because each trains for about a second. The scale test above is closer, but it is still a small model on CPU, not a real job on GPUs.
 - **DETAIL's slowdown of normal training is not clear**: 34% in one run and 4% in the other (see the scale test).
@@ -173,11 +223,12 @@ With `TORCH_DISTRIBUTED_DEBUG=INFO`, and without debug mode, DDP works. We have 
 From the repository root, with whyhang installed (`pip install -e .`):
 
 ```bash
-python benchmarks/run_comparison.py --timeout 60
+python benchmarks/run_comparison.py --timeout 60                  # cases and reports, about 10 minutes
+python benchmarks/run_comparison.py --set reports --timeout 60    # only the public reports
 python benchmarks/run_scale.py --timeout 900    # the scale test, about 7 minutes
 ```
 
-`run_comparison.py` writes the table to `benchmarks/last_run.md` and all details to `benchmarks/last_run.json`. `run_scale.py` writes `benchmarks/scale_run.json`. Both write the log of every rank to `benchmarks/logs/`. The full run takes about 5 minutes, because the four normal runs wait for the time limit.
+`run_comparison.py` writes the table to `benchmarks/last_run.md` and all details to `benchmarks/last_run.json`. `run_scale.py` writes `benchmarks/scale_run.json`. Both write the log of every rank to `benchmarks/logs/`. The normal runs take longest, because they wait for the time limit.
 
 The exact commands it runs, for one case:
 
