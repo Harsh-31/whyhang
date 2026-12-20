@@ -472,17 +472,22 @@ def test_stream_is_named_with_file_and_line(check):
     assert "The stream ended earlier on rank 2." in result.flat
 
 
-def test_dataset_of_different_length_is_reported_as_unknown(check):
-    """A PyTorch sampler on data that differs per rank: no evidence against any one class."""
-    result = check("""
+@pytest.mark.parametrize("sampler", ["None", "FixedCount(len(data))"])
+def test_dataset_of_different_length_is_the_cause(check, sampler):
+    """The data differs per rank, so the sampler is not blamed, even a custom one."""
+    result = check(f"""
 def build():
     data = Numbers(10 if RANK == 1 else 12)
-    return DataLoader(data, batch_size=2)
+    return DataLoader(data, batch_size=2, sampler={sampler})
 """)
     assert result.returncode == 1, result.stderr
-    assert "Cause unknown. Here is what we saw:" in result.flat
-    assert "Likely cause" not in result.flat
-    assert "different length on each rank: 12 on ranks 0 and 2; 10 on rank 1" in result.flat
+    line = line_of("", "class Numbers(")
+    assert "Likely cause: Each rank loads a different amount of data." in result.flat
+    assert (
+        f'Dataset "Numbers" (train.py:{line}) has 12 samples on ranks 0 and 2; 10 samples on rank 1'
+        in result.flat
+    )
+    assert "sampler" not in result.flat.split("How to fix it:")[0].lower()
 
 
 def test_custom_sampler_with_equal_samples_is_not_blamed(check):

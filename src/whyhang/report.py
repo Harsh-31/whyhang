@@ -33,7 +33,8 @@ class Report:
 
 @dataclass
 class Cause:
-    kind: str  # "custom_sampler", "custom_batch_sampler", "iterable_dataset" or "unknown"
+    # "different_data", "custom_sampler", "custom_batch_sampler", "iterable_dataset" or "unknown"
+    kind: str
     # Paragraphs of plain sentences; the report wraps them. For "unknown": what was seen.
     explanation: list[str]
     fix: list[str] = field(default_factory=list)
@@ -254,8 +255,22 @@ def find_cause(result: RunResult, epoch: int, ended: list[int]) -> Cause:
 
     dataset_lengths = [rank.dataset_length for rank in ranks]
     if None not in dataset_lengths and len(set(dataset_lengths)) > 1:
-        # The data itself differs, so a sampler that splits it may be doing nothing wrong.
-        return Cause("unknown", seen)
+        # The data itself differs, so do not blame the sampler: it may only split what it got.
+        dataset = info["dataset"]
+        return Cause(
+            "different_data",
+            [
+                "Each rank loads a different amount of data. "
+                f'Dataset "{dataset["name"]}"{_where(dataset)} has '
+                f"{_by_value(dataset_lengths, ' samples')}."
+            ],
+            [
+                "Make every rank load the same amount of data, for example by splitting it "
+                "into equal parts. Or load the same full dataset on every rank and let "
+                "DistributedSampler split it."
+            ],
+            dataset,
+        )
 
     who = _rank_names(ended, capital=False)
     if info["iterable_dataset"]:
@@ -492,13 +507,13 @@ def _method_lines(result):
     return [""] + [f"Method: {METHODS[method]}" for method in sorted(result.methods)]
 
 
-def _by_value(values):
+def _by_value(values, unit=""):
     """Group ranks by value: "100 on ranks 0, 1 and 3; 98 on rank 2"."""
     groups = {}
     for rank, value in enumerate(values):
         groups.setdefault(value, []).append(rank)
     return "; ".join(
-        f"{value} on {_rank_names(ranks, capital=False)}" for value, ranks in groups.items()
+        f"{value}{unit} on {_rank_names(ranks, capital=False)}" for value, ranks in groups.items()
     )
 
 
