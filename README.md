@@ -15,7 +15,7 @@ Measured on one Mac (Apple M5, macOS, **CPU only**). Not yet measured on Linux o
 whyhang is not on PyPI yet. It needs Python 3.10 or newer and PyTorch. It is tested on macOS. It is written to work on Linux too, but that is not tested yet. Windows is not supported.
 
 ```bash
-git clone <this repository>
+git clone https://github.com/Harsh-31/whyhang.git
 cd whyhang
 pip install .
 ```
