@@ -48,9 +48,11 @@ class Stream(IterableDataset):
 
 @pytest.fixture
 def check(tmp_path):
-    def run(code, *options, world_size=3):
+    def run(code, *options, world_size=3, wait=True):
         (tmp_path / "train.py").write_text(HEADER + code)
         command = [COMMAND, "count", "train:build", "--world-size", str(world_size), *options]
+        if not wait:
+            return subprocess.Popen(command, cwd=tmp_path, stderr=subprocess.DEVNULL)
         return subprocess.run(command, cwd=tmp_path, capture_output=True, text=True, timeout=120)
 
     return run
@@ -350,3 +352,47 @@ def build():
     )
     assert result.returncode == 0, result.stderr
     assert "all 2 ranks got 5 batches (2 epochs checked)" in result.stdout
+
+
+def test_ranks_only_talk_inside_this_computer(check, tmp_path):
+    """Gloo must use the loopback interface, so no popup asks about the local network."""
+    expected = {"darwin": "lo0", "linux": "lo"}[sys.platform]
+    result = check(
+        """
+def build():
+    with open(f"setting-{RANK}", "w") as file:
+        file.write(os.environ.get("GLOO_SOCKET_IFNAME", "not set"))
+    open(f"pid-{os.getpid()}", "w").close()
+    time.sleep(1000)
+""",
+        "--timeout",
+        "15",
+        world_size=3,
+        wait=False,
+    )
+    deadline = time.monotonic() + 60
+    while len(list(tmp_path.glob("pid-*"))) < 3 and time.monotonic() < deadline:
+        time.sleep(0.1)
+    pids = ",".join(path.name.removeprefix("pid-") for path in tmp_path.glob("pid-*"))
+    try:
+        sockets = subprocess.run(
+            ["lsof", "-nP", "-a", "-iTCP", "-p", pids, "-F", "n"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        ).stdout
+    except FileNotFoundError:
+        sockets = None
+    finally:
+        result.kill()
+        result.wait()
+
+    for rank in range(3):
+        assert (tmp_path / f"setting-{rank}").read_text() == expected
+    if sockets is None:
+        pytest.skip("lsof is not installed, so the addresses could not be checked")
+    addresses = [line[1:] for line in sockets.splitlines() if line.startswith("n")]
+    assert addresses, "Gloo opened no TCP connections, which is unexpected"
+    for address in addresses:
+        for side in address.split("->"):
+            assert side.startswith("127.0.0.1:"), address

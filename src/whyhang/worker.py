@@ -88,11 +88,21 @@ def _set_environment(rank, world_size, port):
     )
     # Same default as torchrun. Without it, every rank tries to use every CPU core.
     os.environ.setdefault("OMP_NUM_THREADS", "1")
-    # Talk only inside this computer. This also avoids problems looking up its own name.
-    names = [name for _, name in socket.if_nameindex()]
-    loopback = next((name for name in ("lo", "lo0") if name in names), None)
-    if loopback:
-        os.environ["GLOO_SOCKET_IFNAME"] = loopback
+    # Talk only inside this computer: Gloo then opens no address outside it, and it does not look
+    # up the computer's name, which on macOS asks about devices on the local network.
+    os.environ["GLOO_SOCKET_IFNAME"] = loopback_interface()
+
+
+def loopback_interface():
+    """Name of the network interface that stays inside this computer."""
+    name = {"darwin": "lo0", "linux": "lo"}.get(sys.platform)
+    if name is None or name not in [found for _, found in socket.if_nameindex()]:
+        raise UserMistake(
+            f"cannot find the loopback network interface on this computer ({sys.platform}).\n"
+            "whyhang needs it so that the simulated ranks only talk inside this computer.\n"
+            "whyhang supports macOS and Linux."
+        )
+    return name
 
 
 def _join_process_group(rank, world_size, store_path):
