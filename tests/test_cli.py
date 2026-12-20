@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from evenranks.cli import build_parser, main
+from whyhang.cli import build_parser, main
 
 
 def test_installed_command_prints_help():
-    command = Path(sys.executable).parent / "evenranks"
+    command = Path(sys.executable).parent / "whyhang"
     result = subprocess.run([command, "--help"], capture_output=True, text=True, timeout=60)
     assert result.returncode == 0
     assert "count" in result.stdout

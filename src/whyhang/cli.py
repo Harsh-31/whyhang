@@ -1,4 +1,4 @@
-"""The `evenranks` command line."""
+"""The `whyhang` command line."""
 
 import argparse
 import sys
@@ -34,7 +34,7 @@ def positive_seconds(text: str) -> float:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="evenranks",
+        prog="whyhang",
         description="Find uneven batch counts in multi-GPU PyTorch training. No GPU needed.",
         epilog=EXIT_CODES_HELP,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -45,7 +45,7 @@ def build_parser() -> argparse.ArgumentParser:
         "count",
         help="count the batches each rank gets and compare them",
         description="Count the batches each rank gets and compare them.",
-        epilog="example:\n  evenranks count train:build_dataloader --world-size 4\n\n"
+        epilog="example:\n  whyhang count train:build_dataloader --world-size 4\n\n"
         + EXIT_CODES_HELP,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
@@ -89,5 +89,5 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     build_parser().parse_args(argv)
     # Milestone 2 replaces this. Exit code 2 so nobody mistakes it for a passed check.
-    print("evenranks: counting is not built yet, so nothing was checked.", file=sys.stderr)
+    print("whyhang: counting is not built yet, so nothing was checked.", file=sys.stderr)
     return 2

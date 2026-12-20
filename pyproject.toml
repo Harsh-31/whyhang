@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "evenranks"
+name = "whyhang"
 version = "0.1.0.dev0"
 description = "Check on a CPU that every rank gets the same number of batches in multi-GPU PyTorch training."
 requires-python = ">=3.10"
@@ -15,7 +15,7 @@ dependencies = ["torch"]
 dev = ["pytest", "ruff"]
 
 [project.scripts]
-evenranks = "evenranks.cli:main"
+whyhang = "whyhang.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
