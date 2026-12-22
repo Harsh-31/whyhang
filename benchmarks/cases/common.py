@@ -17,6 +17,22 @@ FEATURES = 16
 # BENCHMARK_DDP=0 averages gradients with plain all_reduce calls instead of DDP. Needed on macOS,
 # where PyTorch crashes when DDP is created with TORCH_DISTRIBUTED_DEBUG=DETAIL.
 USE_DDP = os.environ.get("BENCHMARK_DDP", "1") == "1"
+# BENCHMARK_DEVICE=cuda trains on NVIDIA GPUs with NCCL, one GPU per rank (LOCAL_RANK picks it).
+# The default, cpu, trains on CPU with Gloo.
+DEVICE = os.environ.get("BENCHMARK_DEVICE", "cpu")
+if DEVICE not in ("cpu", "cuda"):
+    raise SystemExit(f"BENCHMARK_DEVICE must be cpu or cuda, not {DEVICE!r}")
+
+
+def setup():
+    """Join the process group on the chosen device. Returns the torch.device of this rank."""
+    if DEVICE == "cuda":
+        device = torch.device("cuda", int(os.environ["LOCAL_RANK"]))
+        torch.cuda.set_device(device)
+        dist.init_process_group("nccl", device_id=device)
+        return device
+    dist.init_process_group("gloo")
+    return torch.device("cpu")
 
 
 class Samples(torch.utils.data.Dataset):
@@ -35,12 +51,12 @@ class Samples(torch.utils.data.Dataset):
 
 def train(build_dataloader, end_of_epoch=None):
     """Run the training loop. Started by run_comparison.py with RANK, WORLD_SIZE etc. set."""
-    dist.init_process_group("gloo")
+    device = setup()
     rank = dist.get_rank()
     torch.manual_seed(0)
-    model = nn.Linear(FEATURES, 1)
+    model = nn.Linear(FEATURES, 1).to(device)
     if USE_DDP:
-        model = DistributedDataParallel(model)
+        model = DistributedDataParallel(model, device_ids=[device] if DEVICE == "cuda" else None)
     optimizer = torch.optim.SGD(model.parameters(), lr=0.01)
     loader = build_dataloader()
 
@@ -48,10 +64,10 @@ def train(build_dataloader, end_of_epoch=None):
         for item in (loader.sampler, loader.dataset):
             if hasattr(item, "set_epoch"):
                 item.set_epoch(epoch)
-        total = torch.zeros(1)
+        total = torch.zeros(1, device=device)
         steps = 0
         for batch in loader:
-            loss = model(batch).pow(2).mean()
+            loss = model(batch.to(device)).pow(2).mean()
             optimizer.zero_grad()
             loss.backward()  # DDP averages the gradients across all ranks here
             if not USE_DDP:

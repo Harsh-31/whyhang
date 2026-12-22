@@ -1,0 +1,33 @@
+[rank2]: Traceback (most recent call last):
+[rank2]:   File "/root/whyhang/benchmarks/cases/case_d_different_operations.py", line 28, in <module>
+[rank2]:     train(build_dataloader, end_of_epoch)
+[rank2]:   File "/root/whyhang/benchmarks/cases/common.py", line 79, in train
+[rank2]:     (end_of_epoch or average_across_ranks)(total)
+[rank2]:   File "/root/whyhang/benchmarks/cases/case_d_different_operations.py", line 24, in end_of_epoch
+[rank2]:     average_across_ranks(total)
+[rank2]:   File "/root/whyhang/benchmarks/cases/common.py", line 93, in average_across_ranks
+[rank2]:     dist.all_reduce(value)
+[rank2]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/c10d_logger.py", line 85, in wrapper
+[rank2]:     return func(*args, **kwargs)
+[rank2]:            ^^^^^^^^^^^^^^^^^^^^^
+[rank2]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/distributed_c10d.py", line 3967, in all_reduce
+[rank2]:     work = group.allreduce([tensor], opts)
+[rank2]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank2]: RuntimeError: Detected mismatch between collectives on ranks. Rank 2 is running collective: CollectiveFingerPrint(SequenceNumber=13, OpType=ALLREDUCE, TensorShape=[1], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cuda, layout=Strided (default), requires_grad=false (default), pinned_memory=false (default), memory_format=(nullopt))], PythonGcCounts=[86, 8, 1], SteadyClockTimeMs=3121858), but Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=13, OpType=BROADCAST, TensorShape=[1], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cuda, layout=Strided (default), requires_grad=false (default), pinned_memory=false (default), memory_format=(nullopt))]).Collectives differ in the following aspects:   Op type: ALLREDUCEvs BROADCAST
+[rank2]:[E1222 03:34:39.838519845 WorkNCCL.cpp:369] [TC][rank=2][name=0] CUDA error during end event query: CUDA error: driver shutting down
+Search for `cudaErrorCudartUnloading' in https://docs.nvidia.com/cuda/cuda-runtime-api/group__CUDART__TYPES.html for more information.
+
+Exception raised from query at /__w/pytorch/pytorch/c10/cuda/CUDAEvent.h:111 (most recent call first):
+frame #0: c10::Error::Error(c10::SourceLocation, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x9d (0x2b1d179255bd in /usr/local/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #1: <unknown function> + 0xdb00 (0x2b1d17105b00 in /usr/local/lib/python3.12/site-packages/torch/lib/libc10_cuda.so)
+frame #2: <unknown function> + 0x12dfb92 (0x2b1db6c9eb92 in /usr/local/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #3: <unknown function> + 0x12dcc3d (0x2b1db6c9bc3d in /usr/local/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #4: <unknown function> + 0x12e5ef1 (0x2b1db6ca4ef1 in /usr/local/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #5: <unknown function> + 0x12e68b3 (0x2b1db6ca58b3 in /usr/local/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #6: c10d::nccl2::ProcessGroupNCCL::checkWorkQueue() + 0x15 (0x2b1db6ce7b05 in /usr/local/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #7: c10d::nccl2::ProcessGroupNCCL::timeoutWatchdog() + 0x4c1 (0x2b1db6cece11 in /usr/local/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #8: <unknown function> + 0xe1224 (0x2b1d176e6224 in /usr/lib/x86_64-linux-gnu/libstdc++.so.6)
+frame #9: <unknown function> + 0x928bb (0x2b1d162ee8bb in /usr/lib/x86_64-linux-gnu/libc.so.6)
+frame #10: <unknown function> + 0x110538 (0x2b1d1636c538 in /usr/lib/x86_64-linux-gnu/libc.so.6)
+
+[rank2]:[E1222 03:34:39.840348147 ProcessGroupNCCL.cpp:720] [TC][rank=2][name=0] Aborting process on rank 2 due to error - timeout watchdog detected operation error

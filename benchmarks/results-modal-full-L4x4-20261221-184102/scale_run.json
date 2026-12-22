@@ -1,0 +1,143 @@
+{
+  "machine": {
+    "os": "Linux 4.19.0-gvisor (x86_64)",
+    "cpu": "unknown",
+    "cpu_count": 24,
+    "python": "3.12.16",
+    "torch": "2.16.0+cu132",
+    "cuda": "13.2",
+    "gpu": "NVIDIA L4",
+    "gpu_count": 4,
+    "nccl": "2.32.3",
+    "whyhang_commit": ""
+  },
+  "device": "cuda",
+  "timeout_seconds": 1800.0,
+  "frozen_check_seconds": 900.0,
+  "runs": [
+    {
+      "tool": "PyTorch DETAIL",
+      "time_limit_reached": false,
+      "seconds_until_first_rank_stopped": 18.5,
+      "mismatch_reported": true,
+      "watchdog_timeout_ranks": [],
+      "ranks_named": [
+        0,
+        3
+      ],
+      "most_named_rank": "3",
+      "still_running_after_check": [],
+      "seconds_total": 18.7,
+      "epoch_end_seconds_by_rank": [
+        14.0
+      ],
+      "last_step_by_rank": [
+        [
+          "350",
+          "13.2"
+        ],
+        [
+          "350",
+          "13.2"
+        ],
+        [
+          "350",
+          "13.2"
+        ],
+        [
+          "350",
+          "13.2"
+        ]
+      ],
+      "exit_codes": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "message": "[rank0]: RuntimeError: Detected mismatch between collectives on ranks. Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=442, OpType=ALLREDUCE, TensorShape=[4217808], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cuda, layout=Strided (default),"
+    },
+    {
+      "tool": "PyTorch normal",
+      "time_limit_reached": false,
+      "seconds_until_first_rank_stopped": 618.9,
+      "mismatch_reported": false,
+      "watchdog_timeout_ranks": [],
+      "ranks_named": [],
+      "most_named_rank": null,
+      "still_running_after_check": [],
+      "seconds_total": 619.1,
+      "epoch_end_seconds_by_rank": [
+        12.7,
+        12.7,
+        12.7,
+        12.7
+      ],
+      "last_step_by_rank": [
+        [
+          "350",
+          "11.9"
+        ],
+        [
+          "350",
+          "11.9"
+        ],
+        [
+          "350",
+          "11.9"
+        ],
+        [
+          "350",
+          "11.9"
+        ]
+      ],
+      "exit_codes": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "message": null
+    },
+    {
+      "tool": "whyhang",
+      "seconds": 4.7,
+      "exit_code": 1,
+      "result": "problem",
+      "stops_first": [
+        3
+      ],
+      "rank_correct": true,
+      "cause": "custom_sampler",
+      "batches": [
+        391,
+        391,
+        391,
+        390
+      ],
+      "methods": [
+        "indices"
+      ]
+    },
+    {
+      "tool": "whyhang --full",
+      "seconds": 3.5,
+      "exit_code": 1,
+      "result": "problem",
+      "stops_first": [
+        3
+      ],
+      "rank_correct": true,
+      "cause": "custom_sampler",
+      "batches": [
+        391,
+        391,
+        391,
+        390
+      ],
+      "methods": [
+        "samples"
+      ]
+    }
+  ]
+}

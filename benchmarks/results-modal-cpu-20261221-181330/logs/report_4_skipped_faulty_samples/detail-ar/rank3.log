@@ -1,0 +1,14 @@
+[rank3]: Traceback (most recent call last):
+[rank3]:   File "/root/whyhang/benchmarks/cases/report_4_skipped_faulty_samples.py", line 59, in <module>
+[rank3]:     train(build_dataloader)
+[rank3]:   File "/root/whyhang/benchmarks/cases/common.py", line 74, in train
+[rank3]:     average_gradients(model)
+[rank3]:   File "/root/whyhang/benchmarks/cases/common.py", line 88, in average_gradients
+[rank3]:     dist.all_reduce(parameter.grad)
+[rank3]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/c10d_logger.py", line 85, in wrapper
+[rank3]:     return func(*args, **kwargs)
+[rank3]:            ^^^^^^^^^^^^^^^^^^^^^
+[rank3]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/distributed_c10d.py", line 3967, in all_reduce
+[rank3]:     work = group.allreduce([tensor], opts)
+[rank3]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank3]: RuntimeError: Detected mismatch between collectives on ranks. Rank 3 is running collective: CollectiveFingerPrint(SequenceNumber=22, OpType=ALLREDUCE, TensorShape=[1, 16], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cpu, layout=Strided (default), requires_grad=false (default), pinned_memory=false (default), memory_format=(nullopt))], PythonGcCounts=[82, 8, 1], SteadyClockTimeMs=511019), but Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=0, OpType=GATHER).Collectives differ in the following aspects: 	 Sequence number: 22vs 0  Op type: ALLREDUCEvs GATHER  Tensor Tensor shapes: 1 16vs   Tensor Tensor dtypes: Floatvs   Tensor Tensor devices: TensorOptions(dtype=float (default), device=cpu, layout=Strided (default), requires_grad=false (default), pinned_memory=false (default), memory_format=(nullopt))vs 

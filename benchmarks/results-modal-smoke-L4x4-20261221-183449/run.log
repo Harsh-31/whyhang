@@ -1,0 +1,60 @@
+
+== nvidia-smi
+Tue Dec 22 02:35:00 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 620.70.10              KMD Version: 620.70.10     CUDA UMD Version: 13.5     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA L4                      On  |   00000000:00:04.0 Off |                    0 |
+| N/A   49C    P8             14W /   72W |       3MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   1  NVIDIA L4                      On  |   00000000:00:05.0 Off |                    0 |
+| N/A   46C    P8             13W /   72W |       3MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   2  NVIDIA L4                      On  |   00000000:00:06.0 Off |                    0 |
+| N/A   42C    P8             13W /   72W |       3MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   3  NVIDIA L4                      On  |   00000000:00:07.0 Off |                    0 |
+| N/A   47C    P8             17W /   72W |       3MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+(exit code 0)
+
+== python -m torch.utils.collect_env > benchmarks/collect_env.txt
+/usr/local/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+<frozen runpy>:128: RuntimeWarning: 'torch.utils.collect_env' found in sys.modules after import of package 'torch.utils', but prior to execution of 'torch.utils.collect_env'; this may result in unpredictable behaviour
+(exit code 0)
+
+== python benchmarks/run_comparison.py --device cuda --cases case_a_custom_sampler --timeout 120
+/usr/local/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+case_a_custom_sampler: PyTorch normal ...
+case_a_custom_sampler: PyTorch detail-ddp ...
+case_a_custom_sampler: PyTorch detail-ar ...
+case_a_custom_sampler: whyhang ...
+
+Time limit per run: 120 s. Training on NVIDIA L4, NCCL 2.32.3. PyTorch 2.16.0+cu132, Python 3.12.16, Linux 4.19.0-gvisor (x86_64), unknown.
+
+| Case | Ranks | Tool | Found? | Seconds | Rank named | Cause (whyhang) | Outcome |
+|---|---|---|---|---|---|---|---|
+| case_a_custom_sampler | 4 | PyTorch normal | no | 120.0 | - | - | frozen: ranks [0, 1, 2, 3] still running at the time limit |
+| case_a_custom_sampler | 4 | PyTorch detail-ddp | yes | 10.7 | 3 (correct); votes rank 0: 1, rank 3: 3 | - | mismatch reported by 4 of 4 ranks |
+| case_a_custom_sampler | 4 | PyTorch detail-ar | yes | 8.2 | 3 (correct); votes rank 0: 1, rank 3: 3 | - | mismatch reported by 4 of 4 ranks |
+| case_a_custom_sampler | 4 | whyhang | yes | 3.3 | [3] (correct) | custom_sampler | exit code 1 (problem) |
+
+(exit code 0)

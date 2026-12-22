@@ -1,7 +1,95 @@
 # whyhang vs PyTorch's debug mode
 
 Can whyhang find uneven-data freezes as well as PyTorch's own `TORCH_DISTRIBUTED_DEBUG=DETAIL`?
-These are the real results of two runs on one machine, including where PyTorch does better.
+These are the real results, including where PyTorch does better: first on 4 NVIDIA GPUs and
+on Linux CPUs (one run each, on Modal), then on a Mac (two runs, CPU only).
+
+## On NVIDIA GPUs and Linux (Modal)
+
+| | GPU run | Linux CPU run |
+|---|---|---|
+| Hardware | 4 x NVIDIA L4, one node | 24 vCPUs, no GPU |
+| Training | NCCL 2.32.3, one GPU per rank | Gloo, as on the Mac |
+| Software | PyTorch 2.16.0+cu132, Python 3.12.16, Linux in Modal's gVisor sandbox (`4.19.0-gvisor`) | the same |
+| Time limit | 900 s per run (longer than NCCL's default timeout of 600 s) | 60 s per run |
+| Results | [`results-modal-full-L4x4-20261221-184102/`](results-modal-full-L4x4-20261221-184102/) | [`results-modal-cpu-20261221-181330/`](results-modal-cpu-20261221-181330/) |
+| Command | `modal run --detach benchmarks/modal_app.py --stage full` | `modal run benchmarks/modal_app.py --stage cpu` |
+
+Each was run once. The cases and reports are the same scripts as on the Mac (described below);
+only the device changes. whyhang itself always runs on CPU. The Linux CPU run also ran the test
+suite: 69 passed, 1 skipped (`test_ranks_only_talk_inside_this_computer`).
+
+### Results on 4 GPUs
+
+| Case | whyhang | PyTorch DETAIL (DDP) | PyTorch, normal run |
+|---|---|---|---|
+| a: custom sampler | **yes**, 3.7 s, rank 3, cause: custom sampler | yes, 10.4 s, rank 3 | timed out at 612 s, then **every rank exited with code 0** |
+| b: stream ends early | **yes**, 3.8 s, rank 2, cause: stream | yes, 11.3 s, rank 2 | timed out at 612 s, then **every rank exited with code 0** |
+| c: different data size | **yes**, 3.1 s, rank 1, cause: different data | yes, 11.2 s, rank 1 | ranks 0, 2, 3 timed out; **rank 1 still frozen at 900 s** |
+| d: different operations | **no** (says "OK", as expected) | yes, 11.7 s, rank 0 | ranks 1–3 timed out; **rank 0 still frozen at 900 s** |
+| report 1 | **yes**, 8.0 s, ranks 2 and 3 | yes, 12.3 s, rank **unclear** (tie: 0 and 2) | timed out, ranks 0 and 1 aborted at 624 s |
+| report 2 | **yes**, 3.1 s, rank 1 | yes, 11.7 s, rank **unclear** (each blames the other) | rank 0 timed out and exited with an error; **rank 1 still frozen at 900 s** |
+| report 3 | **yes**, 3.2 s, rank 1 | yes, 10.3 s, rank **unclear** (each blames the other) | rank 0 timed out; **rank 1 still frozen at 900 s** |
+| report 4 | skipped: needs 8 GPUs | skipped | skipped |
+
+DETAIL with plain `all_reduce` instead of DDP gave the same answers, 1 to 3 seconds faster.
+
+What a user sees in a normal run on GPUs:
+
+- **No error for 10 minutes.** The job just stops making progress. After NCCL's default timeout
+  of 600 s, the waiting ranks print `Operation timed out after 600000 ms`, which says nothing
+  about data, batches or which rank is short.
+- **Then, in 2 of 7 cases, success.** In cases a and b, `destroy_process_group()` treated the
+  timed-out work as a no-op (`finalize() raised, treating as no-op`), the script went on and
+  every rank exited with code 0. A scheduler or CI job would count this run as passed.
+- **In 4 of 7 cases, a frozen rank that never stops.** The rank that ran out of data (or, in
+  case d, called a different operation) printed no timeout and was still frozen at 900 s, still
+  holding its GPU. A launcher like `torchrun` waits for every rank, so the job would not end.
+- **The short rank often said its epoch was done.** In cases a to c, report 3 and the scale
+  test, every rank printed the end of its epoch, also the rank that had one batch fewer. Its last
+  `all_reduce` (the loss: 1 value) was matched with the others' gradient `all_reduce` (17
+  values), and NCCL did not notice. The freeze only came after that.
+
+`report_1` took 8.0 s with whyhang, longer than the others, for the same reason as on the Mac: it
+uses 2 DataLoader workers per rank.
+
+### Scale test on 4 GPUs
+
+The small transformer from the scale test below, on 4 L4 GPUs:
+
+| Tool | Found it? | Seconds | Correct rank? | Cause explained? |
+|---|---|---|---|---|
+| PyTorch DETAIL | yes, at the end of epoch 1 | **18.5** | yes (rank 3) | partly |
+| PyTorch, normal run | no: the epoch ended at 12.7 s on every rank, then all timed out, and **every rank exited with code 0** at 619 s | 619.1 | no | no |
+| whyhang (fast path) | yes | **4.7** | yes (rank 3) | yes: custom sampler, with file and line |
+| whyhang `--full` | yes | 3.5 | yes (rank 3) | yes |
+
+On GPUs this model trains one epoch in about 13 seconds, so DETAIL answers in 18.5 s instead of
+3 to 4 minutes on the Mac. whyhang's lead in speed is small here. It grows with the time an epoch
+takes, which is much longer in real jobs; we did not measure a real job.
+
+### Results on Linux CPUs
+
+whyhang gave the same answers as on the Mac and on the GPUs: it found all 7 uneven-data bugs,
+named every short rank and the cause, and said "OK" for case d. Each run took 2.7 to 6.8 s (0.5
+to 0.8 s on the Mac; most of this is probably the slower start of Python and PyTorch in the
+container).
+
+PyTorch behaved differently than on the Mac:
+
+- **The normal run mostly crashed instead of freezing.** In 6 of 8 cases every rank exited
+  within 6 to 10 seconds, with Gloo errors such as `Connection reset by peer`. Only case d and
+  report 3 froze until the time limit. On the Mac, the other ranks kept waiting.
+- **DETAIL with DDP crashed here too**, with a segmentation fault when DDP was created, in all 8
+  cases, as on the Mac. It did not crash on the GPUs. This sandbox is not a normal Linux kernel,
+  so this may not happen on other Linux machines.
+- DETAIL with plain `all_reduce` found all 8, as on the Mac.
+- Scale test: whyhang 3.7 s, DETAIL 244 s (at the end of epoch 1). The normal run crashed at
+  256 s.
+
+## On a Mac (CPU only)
+
+Everything from here on was measured on the Mac, unless a section says otherwise.
 
 ## Setup
 
@@ -127,7 +215,7 @@ What this shows:
 Be careful with these numbers:
 
 - **The samples here are cheap to make.** Each one is generated from its index, so `whyhang --full` loaded 50,047 samples in under a second. Real data that is read from disk, decoded or tokenized is slower, and `--full` time then grows with it. The fast path only reads indices, so it does not depend on how slow the samples are.
-- **Training on CPU is not training on GPUs.** On GPUs, the epoch would be much faster, but you pay for GPU time while waiting. We did not measure on GPUs.
+- **Training on CPU is not training on GPUs.** On GPUs the epoch is much faster: on 4 L4 GPUs, DETAIL answered in 18.5 s ([above](#scale-test-on-4-gpus)).
 - **The bug is at the end of epoch 1.** If the uneven count only appears in a later epoch, for example because a sampler shuffles differently per epoch, DETAIL needs to train even longer. whyhang can check several epochs with `--epochs`.
 
 ## Reproductions of public bug reports
@@ -184,7 +272,7 @@ What this shows:
 
 | | PyTorch DETAIL | whyhang |
 |---|---|---|
-| Change to the code | None on Linux (not tested here). On macOS, replace DDP with plain `all_reduce` calls, because of the crash below. | The DataLoader must be built by a function without arguments, and the file needs an `if __name__ == "__main__":` guard. Our scripts already had both. |
+| Change to the code | None on GPUs. On CPU (macOS, and Linux in Modal's sandbox), replace DDP with plain `all_reduce` calls, because of the crash below. | The DataLoader must be built by a function without arguments, and the file needs an `if __name__ == "__main__":` guard. Our scripts already had both. |
 | What must run | The whole training job, up to the point where it would freeze: model, data, optimizer. On a laptop, that means the code must also work on CPU with Gloo. | Only the DataLoader function. No model, no training. |
 | Command | Set `TORCH_DISTRIBUTED_DEBUG=DETAIL` and start the job as usual. | `whyhang count file:function --world-size 4` |
 
@@ -192,13 +280,13 @@ What this shows:
 
 - **It catches more kinds of bugs.** DETAIL checks every collective operation, so it found case d, which whyhang cannot find. It should also find a `break` on one rank, collectives in a different order, and other mismatches that have nothing to do with data (not tested here).
 - **It sees the real job.** It runs your real training with your real data. whyhang only looks at the DataLoader, and its fast path does not load samples.
-- **No restructuring needed** (on Linux): one environment variable.
+- **No restructuring needed** (on GPUs): one environment variable.
 
 ## Where whyhang does better
 
 - **It explains the cause in plain words**, names the class, file and line, and says how to fix it.
 - **No training needed**: it does not need the model, an optimizer or GPUs, and it does not need to run until the freeze.
-- **It works on macOS** with code that uses DDP, where DETAIL crashed.
+- **It works on CPU** with code that uses DDP, where DETAIL crashed (on macOS, and on Linux in Modal's sandbox).
 
 ## PyTorch crashes with DETAIL and DDP on macOS
 
@@ -210,13 +298,15 @@ Creating `DistributedDataParallel` with `TORCH_DISTRIBUTED_DEBUG=DETAIL` crashed
 
 With `TORCH_DISTRIBUTED_DEBUG=INFO`, and without debug mode, DDP works. We have not checked whether this is already reported to PyTorch.
 
+On Linux in Modal's sandbox (PyTorch 2.16.0, CPU, Gloo), DETAIL with DDP crashed the same way, with a segmentation fault in `DistributedDataParallel.__init__`. On 4 NVIDIA GPUs with NCCL, it did not crash.
+
 ## Limits of this comparison
 
 - **We wrote the cases, and we also wrote whyhang.** Three of the four cases are the kind of bug that whyhang is built for. The four public reports are real, but we chose them, filled in details they do not give, and all four are the kind of bug whyhang is built for.
-- **Not tested on Linux or with GPUs.** DETAIL with DDP probably works on Linux, as most users run it there. With NCCL on GPUs, DETAIL may behave differently. All runs here are Gloo on CPU.
-- **The seconds of the four cases say little about real jobs**, because each trains for about a second. The scale test above is closer, but it is still a small model on CPU, not a real job on GPUs.
+- **GPUs: one run, one kind of GPU, one node.** 4 NVIDIA L4 GPUs in Modal's sandbox, not a normal Linux machine, and no runs across several nodes. Report 4 needs 8 GPUs and was not run on GPUs.
+- **The seconds of the four cases say little about real jobs**, because each trains for about a second. The scale test is closer, but it is still a small model, not a real job.
 - **DETAIL's slowdown of normal training is not clear**: 34% in one run and 4% in the other (see the scale test).
-- **One machine, two runs** of each test.
+- **Mac: one machine, two runs** of each test. **Modal: one run** of each test.
 
 ## Run it yourself
 
@@ -227,6 +317,8 @@ python benchmarks/run_comparison.py --timeout 60                  # cases and re
 python benchmarks/run_comparison.py --set reports --timeout 60    # only the public reports
 python benchmarks/run_scale.py --timeout 900    # the scale test, about 7 minutes
 ```
+
+On GPUs, add `--device cuda` (one GPU per rank). To run everything on Modal, see [`modal_app.py`](modal_app.py); on a Slurm cluster, see [`slurm/`](slurm/README.md).
 
 `run_comparison.py` writes the table to `benchmarks/last_run.md` and all details to `benchmarks/last_run.json`. `run_scale.py` writes `benchmarks/scale_run.json`. Both write the log of every rank to `benchmarks/logs/`. The normal runs take longest, because they wait for the time limit.
 

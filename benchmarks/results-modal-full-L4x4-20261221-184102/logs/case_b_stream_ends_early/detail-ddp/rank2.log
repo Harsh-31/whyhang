@@ -1,0 +1,14 @@
+[rank2]: Traceback (most recent call last):
+[rank2]:   File "/root/whyhang/benchmarks/cases/case_b_stream_ends_early.py", line 28, in <module>
+[rank2]:     train(build_dataloader)
+[rank2]:   File "/root/whyhang/benchmarks/cases/common.py", line 79, in train
+[rank2]:     (end_of_epoch or average_across_ranks)(total)
+[rank2]:   File "/root/whyhang/benchmarks/cases/common.py", line 93, in average_across_ranks
+[rank2]:     dist.all_reduce(value)
+[rank2]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/c10d_logger.py", line 85, in wrapper
+[rank2]:     return func(*args, **kwargs)
+[rank2]:            ^^^^^^^^^^^^^^^^^^^^^
+[rank2]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/distributed_c10d.py", line 3967, in all_reduce
+[rank2]:     work = group.allreduce([tensor], opts)
+[rank2]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank2]: RuntimeError: Detected mismatch between collectives on ranks. Rank 2 is running collective: CollectiveFingerPrint(SequenceNumber=12, OpType=ALLREDUCE, TensorShape=[1], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cuda, layout=Strided (default), requires_grad=false (default), pinned_memory=false (default), memory_format=(nullopt))], PythonGcCounts=[79, 8, 1], SteadyClockTimeMs=1272568), but Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=12, OpType=ALLREDUCE, TensorShape=[17], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cuda, layout=Strided (default), requires_grad=false (default), pinned_memory=false (default), memory_format=(nullopt))]).Collectives differ in the following aspects:   Tensor Tensor shapes: 1vs 17

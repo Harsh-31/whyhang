@@ -1,0 +1,20 @@
+rank 2: step 50 at 35.6 s
+rank 2: step 100 at 66.2 s
+rank 2: step 150 at 98.2 s
+rank 2: step 200 at 128.1 s
+rank 2: step 250 at 159.2 s
+rank 2: step 300 at 192.4 s
+rank 2: step 350 at 226.1 s
+[rank2]: Traceback (most recent call last):
+[rank2]:   File "/root/whyhang/benchmarks/cases/scale_transformer.py", line 118, in <module>
+[rank2]:     main()
+[rank2]:   File "/root/whyhang/benchmarks/cases/scale_transformer.py", line 106, in main
+[rank2]:     average_gradients(model)
+[rank2]:   File "/root/whyhang/benchmarks/cases/scale_transformer.py", line 77, in average_gradients
+[rank2]:     dist.all_reduce(flat)
+[rank2]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/c10d_logger.py", line 85, in wrapper
+[rank2]:     return func(*args, **kwargs)
+[rank2]:            ^^^^^^^^^^^^^^^^^^^^^
+[rank2]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/distributed_c10d.py", line 3974, in all_reduce
+[rank2]:     work.wait()
+[rank2]: RuntimeError: [/__w/pytorch/pytorch/third_party/gloo/gloo/transport/tcp/pair.cc:545] Read error [127.0.0.1]:3801: Connection reset by peer. This is typically caused by a remote worker hanging or bugs in the application. Check the logs of the remote worker before reporting an error. GLHF! 🏖️

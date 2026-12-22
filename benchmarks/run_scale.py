@@ -12,6 +12,13 @@ Runs, each with the same time limit (default 15 minutes):
   whyhang         whyhang count, fast path (indices only)
   whyhang --full  whyhang count --full, which loads every sample
 
+With --device cuda the training runs on 4 NVIDIA GPUs with NCCL (whyhang still runs on CPU).
+There, a frozen job may be stopped by PyTorch's NCCL watchdog after its timeout (often 10
+minutes). To see whether and when that happens, keep watching the other ranks for longer than
+that timeout after the first rank stops, for example:
+
+    python benchmarks/run_scale.py --device cuda --timeout 1800 --frozen-check 900
+
 Results go to benchmarks/scale_run.json, logs to benchmarks/logs/scale_transformer/.
 """
 
@@ -25,25 +32,41 @@ import sys
 import time
 from pathlib import Path
 
-from run_comparison import CASES, HERE, LOGS, clean, free_port, machine
+from run_comparison import CASES, HERE, LOGS, clean, free_port, gpu_count, machine, timed_out
 
 WORLD_SIZE = 4
 
 CASE = "scale_transformer"
 EXPECTED_RANK = 3
-# After the first rank stops, wait this long to see whether the others are frozen.
+# After the first rank stops, wait this long by default to see whether the others are frozen.
 FROZEN_CHECK_SECONDS = 30
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--timeout", type=float, default=900, help="seconds per run (default 900)")
+    parser.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    parser.add_argument(
+        "--frozen-check",
+        type=float,
+        default=FROZEN_CHECK_SECONDS,
+        help="after the first rank stops, keep watching the others this many seconds "
+        f"(default {FROZEN_CHECK_SECONDS})",
+    )
     args = parser.parse_args()
+    if args.device == "cuda" and gpu_count() < WORLD_SIZE:
+        raise SystemExit(f"--device cuda needs {WORLD_SIZE} GPUs, PyTorch sees {gpu_count()}")
 
-    results = {"machine": machine(), "timeout_seconds": args.timeout, "runs": []}
+    results = {
+        "machine": machine(),
+        "device": args.device,
+        "timeout_seconds": args.timeout,
+        "frozen_check_seconds": args.frozen_check,
+        "runs": [],
+    }
     for name, debug in [("PyTorch DETAIL", True), ("PyTorch normal", False)]:
         print(f"{name} ...", flush=True)
-        results["runs"].append(run_pytorch(name, debug, args.timeout))
+        results["runs"].append(run_pytorch(name, debug, args))
         print(json.dumps(results["runs"][-1], indent=2), flush=True)
     for name, options in [("whyhang", []), ("whyhang --full", ["--full"])]:
         print(f"{name} ...", flush=True)
@@ -52,7 +75,8 @@ def main():
     (HERE / "scale_run.json").write_text(json.dumps(results, indent=2) + "\n")
 
 
-def run_pytorch(name, debug, timeout):
+def run_pytorch(name, debug, args):
+    timeout = args.timeout
     folder = LOGS / CASE / ("detail" if debug else "normal")
     folder.mkdir(parents=True, exist_ok=True)
     port = free_port()
@@ -70,6 +94,7 @@ def run_pytorch(name, debug, timeout):
             GLOO_SOCKET_IFNAME=loopback,
             OMP_NUM_THREADS="1",
             PYTHONWARNINGS="ignore",
+            BENCHMARK_DEVICE=args.device,
         )
         if debug:
             env["TORCH_DISTRIBUTED_DEBUG"] = "DETAIL"
@@ -90,7 +115,7 @@ def run_pytorch(name, debug, timeout):
         now = time.monotonic() - start
         if first_exit is None and any(p.poll() is not None for p in processes):
             first_exit = now
-        if now >= timeout or (first_exit is not None and now >= first_exit + FROZEN_CHECK_SECONDS):
+        if now >= timeout or (first_exit is not None and now >= first_exit + args.frozen_check):
             break
         time.sleep(0.1)
     elapsed = time.monotonic() - start
@@ -116,6 +141,7 @@ def run_pytorch(name, debug, timeout):
         "time_limit_reached": first_exit is None,
         "seconds_until_first_rank_stopped": round(first_exit, 1) if first_exit else None,
         "mismatch_reported": any("Detected mismatch between collectives" in log for log in logs),
+        "watchdog_timeout_ranks": [i for i, log in enumerate(logs) if timed_out(log)],
         "ranks_named": sorted({int(n) for n in named}),
         "most_named_rank": max(set(named), key=named.count) if named else None,
         "still_running_after_check": still_running,

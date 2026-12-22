@@ -1,0 +1,23 @@
+[rank0]:[E1222 03:55:56.905915282 WorkNCCL.cpp:379] [TC][rank=0][name=0] Operation timed out after 600478 ms
+[rank0]:[E1222 03:55:56.955180952 FlightRecorderHook.cpp:606] FlightRecorderHook: dumping trace on collective failure
+[rank0]:[E1222 03:55:56.033598114 ProcessGroupNCCL.cpp:720] [TC][rank=0][name=0] Aborting process on rank 0 due to timeout - timeout watchdog detected operation timeout
+[rank0]:[E1222 03:55:56.033653911 ProcessGroupNCCL.cpp:725] [TC][rank=0][name=0] Waiting 15000ms for health check and flight recorder dump before aborting
+Fatal Python error: Aborted
+
+Thread 0x00002af0da6f06c0 (most recent call first):
+  <no Python frame>
+
+Thread 0x00002af0d6fa16c0 (most recent call first):
+  <no Python frame>
+
+Thread 0x00002af0daef16c0 (most recent call first):
+  <no Python frame>
+
+Thread 0x00002af0d9eef6c0 (most recent call first):
+  <no Python frame>
+
+Thread 0x00002aef8aede340 (most recent call first):
+  File "/root/whyhang/benchmarks/cases/common.py", line 70 in train
+  File "/root/whyhang/benchmarks/cases/report_2_tar_files_by_rank.py", line 50 in <module>
+
+Extension modules: torch._C, torch._C._dynamo.autograd_compiler, torch._C._dynamo.eval_frame, torch._C._dynamo.guards, torch._C._dynamo.utils, torch._C._fft, torch._C._linalg, torch._C._nested, torch._C._nn, torch._C._sparse, torch._C._special, cuda.bindings._internal.utils, cuda.bindings._internal.driver, cuda.bindings.cydriver, cuda.bindings.driver, cuda.bindings._internal.runtime_ptds, cuda.bindings._internal.runtime, cuda.bindings.cyruntime, cuda.bindings.runtime (total: 19)

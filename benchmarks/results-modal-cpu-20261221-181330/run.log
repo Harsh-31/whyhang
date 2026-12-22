@@ -1,0 +1,328 @@
+
+== python -m torch.utils.collect_env > benchmarks/collect_env.txt
+/usr/local/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+<frozen runpy>:128: RuntimeWarning: 'torch.utils.collect_env' found in sys.modules after import of package 'torch.utils', but prior to execution of 'torch.utils.collect_env'; this may result in unpredictable behaviour
+(exit code 0)
+
+== pytest -v
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python
+cachedir: .pytest_cache
+rootdir: /root/whyhang
+configfile: pyproject.toml
+testpaths: tests
+collecting ... collected 70 items
+
+tests/test_cli.py::test_installed_command_prints_help PASSED             [  1%]
+tests/test_cli.py::test_count_defaults_match_the_spec PASSED             [  2%]
+tests/test_cli.py::test_bad_commands_exit_with_2[arguments0] PASSED      [  4%]
+tests/test_cli.py::test_bad_commands_exit_with_2[arguments1] PASSED      [  5%]
+tests/test_cli.py::test_bad_commands_exit_with_2[arguments2] PASSED      [  7%]
+tests/test_cli.py::test_bad_commands_exit_with_2[arguments3] PASSED      [  8%]
+tests/test_cli.py::test_bad_commands_exit_with_2[arguments4] PASSED      [ 10%]
+tests/test_cli.py::test_bad_commands_exit_with_2[arguments5] PASSED      [ 11%]
+tests/test_cli.py::test_bad_commands_exit_with_2[arguments6] PASSED      [ 12%]
+tests/test_cli.py::test_bad_commands_exit_with_2[arguments7] PASSED      [ 14%]
+tests/test_cli.py::test_bad_commands_exit_with_2[arguments8] PASSED      [ 15%]
+tests/test_cli.py::test_bad_command_with_json_prints_json_and_exits_with_2[arguments0] PASSED [ 17%]
+tests/test_cli.py::test_bad_command_with_json_prints_json_and_exits_with_2[arguments1] PASSED [ 18%]
+tests/test_cli.py::test_bad_command_with_json_prints_json_and_exits_with_2[arguments2] PASSED [ 20%]
+tests/test_count.py::test_distributed_sampler_pads_so_counts_match PASSED [ 21%]
+tests/test_count.py::test_custom_sampler_gives_one_rank_fewer[options0] PASSED [ 22%]
+tests/test_count.py::test_custom_sampler_gives_one_rank_fewer[options1] PASSED [ 24%]
+tests/test_count.py::test_stream_ends_early_on_one_rank PASSED           [ 25%]
+tests/test_count.py::test_smaller_last_batch_is_only_a_note[options0] PASSED [ 27%]
+tests/test_count.py::test_smaller_last_batch_is_only_a_note[options1] PASSED [ 28%]
+tests/test_count.py::test_endless_stream_with_batch_limit_is_not_sure PASSED [ 30%]
+tests/test_count.py::test_batch_limit_still_finds_a_certain_difference PASSED [ 31%]
+tests/test_count.py::test_crash_on_one_rank_shows_its_traceback PASSED   [ 32%]
+tests/test_count.py::test_function_that_never_returns_leaves_nothing_running PASSED [ 34%]
+tests/test_count.py::test_wrong_function_name PASSED                     [ 35%]
+tests/test_count.py::test_init_process_group_during_import PASSED        [ 37%]
+tests/test_count.py::test_init_process_group_inside_the_function PASSED  [ 38%]
+tests/test_count.py::test_guarded_init_process_group_works PASSED        [ 40%]
+tests/test_count.py::test_import_that_crashes_suggests_the_guard PASSED  [ 41%]
+tests/test_count.py::test_import_that_never_ends_suggests_the_guard PASSED [ 42%]
+tests/test_count.py::test_time_limit_also_stops_dataloader_workers PASSED [ 44%]
+tests/test_count.py::test_stopping_whyhang_itself_leaves_nothing_running[9] PASSED [ 45%]
+tests/test_count.py::test_stopping_whyhang_itself_leaves_nothing_running[15] PASSED [ 47%]
+tests/test_count.py::test_stopping_whyhang_itself_leaves_nothing_running[2] PASSED [ 48%]
+tests/test_count.py::test_time_limit_still_finds_a_certain_difference PASSED [ 50%]
+tests/test_count.py::test_process_that_dies_without_a_python_error PASSED [ 51%]
+tests/test_count.py::test_missing_module PASSED                          [ 52%]
+tests/test_count.py::test_function_that_returns_nothing PASSED           [ 54%]
+tests/test_count.py::test_set_epoch_reaches_a_sampler_inside_a_batch_sampler PASSED [ 55%]
+tests/test_count.py::test_user_prints_do_not_mix_with_the_report PASSED  [ 57%]
+tests/test_count.py::test_real_workers_count_correctly PASSED            [ 58%]
+tests/test_count.py::test_ranks_only_talk_inside_this_computer SKIPPED   [ 60%]
+tests/test_count.py::test_custom_sampler_is_named_with_samples_per_rank[True-4] PASSED [ 61%]
+tests/test_count.py::test_custom_sampler_is_named_with_samples_per_rank[False-1] PASSED [ 62%]
+tests/test_count.py::test_custom_batch_sampler_is_named PASSED           [ 64%]
+tests/test_count.py::test_stream_is_named_with_file_and_line PASSED      [ 65%]
+tests/test_count.py::test_dataset_of_different_length_is_the_cause[None] PASSED [ 67%]
+tests/test_count.py::test_dataset_of_different_length_is_the_cause[FixedCount(len(data))] PASSED [ 68%]
+tests/test_count.py::test_custom_sampler_with_equal_samples_is_not_blamed PASSED [ 70%]
+tests/test_count.py::test_something_that_is_not_a_dataloader_is_unknown PASSED [ 71%]
+tests/test_count.py::test_wrong_length_is_a_note_even_when_counts_match PASSED [ 72%]
+tests/test_count.py::test_json_gives_only_json_and_the_same_exit_code[ok] PASSED [ 74%]
+tests/test_count.py::test_json_gives_only_json_and_the_same_exit_code[problem] PASSED [ 75%]
+tests/test_count.py::test_json_gives_only_json_and_the_same_exit_code[crash] PASSED [ 77%]
+tests/test_count.py::test_json_gives_only_json_and_the_same_exit_code[wrong name] PASSED [ 78%]
+tests/test_count.py::test_json_gives_only_json_and_the_same_exit_code[init twice] PASSED [ 80%]
+tests/test_count.py::test_json_gives_only_json_and_the_same_exit_code[not sure] PASSED [ 81%]
+tests/test_count.py::test_json_fields_for_a_problem PASSED               [ 82%]
+tests/test_count.py::test_json_fields_for_an_error PASSED                [ 84%]
+tests/test_report.py::test_compare_only_reports_what_is_certain[ranks0-same] PASSED [ 85%]
+tests/test_report.py::test_compare_only_reports_what_is_certain[ranks1-different] PASSED [ 87%]
+tests/test_report.py::test_compare_only_reports_what_is_certain[ranks2-different] PASSED [ 88%]
+tests/test_report.py::test_compare_only_reports_what_is_certain[ranks3-different] PASSED [ 90%]
+tests/test_report.py::test_compare_only_reports_what_is_certain[ranks4-unknown] PASSED [ 91%]
+tests/test_report.py::test_compare_only_reports_what_is_certain[ranks5-unknown] PASSED [ 92%]
+tests/test_report.py::test_compare_only_reports_what_is_certain[ranks6-unknown] PASSED [ 94%]
+tests/test_report.py::test_compare_only_reports_what_is_certain[ranks7-different] PASSED [ 95%]
+tests/test_report.py::test_does_not_claim_who_is_first_while_another_rank_may_end_earlier PASSED [ 97%]
+tests/test_report.py::test_finds_a_difference_in_a_later_epoch PASSED    [ 98%]
+tests/test_report.py::test_custom_sampler_without_evidence_is_not_blamed PASSED [100%]
+
+================== 69 passed, 1 skipped in 197.80s (0:03:17) ===================
+(exit code 0)
+
+== cd examples && whyhang count uneven_sampler:build_dataloader --world-size 4
+PROBLEM: ranks do not get the same number of batches (epoch 0)
+
+           batches   samples
+  rank 0      1052      8416
+  rank 1      1052      8416
+  rank 2      1052      8416
+  rank 3      1051      8415   <- stops first
+
+What can happen:
+  Ranks 0, 1 and 2 start batch 1052, but rank 3 has no batch left.
+  Training will probably freeze there, unless your loop handles uneven data.
+
+Likely cause:
+  Custom sampler "EveryNth" (uneven_sampler.py:21) gave rank 3 fewer samples
+  than the other ranks.
+
+  drop_last=True on the DataLoader does not fix this. It drops the last,
+  incomplete batch on each rank separately. It does not make the ranks equal.
+
+How to fix it:
+  Make the sampler give every rank the same number of samples: drop the extra
+  samples, or pad by repeating a few. PyTorch's DistributedSampler does this.
+
+Method: counted batches of indices. The samples themselves were not loaded.
+(exit code 1)
+
+== cd examples && whyhang count fixed_sampler:build_dataloader --world-size 4
+OK: all 4 ranks got 1052 batches (1 epoch checked).
+This checks batch counts only. It does not prove that training cannot freeze.
+
+Method: counted batches of indices. The samples themselves were not loaded.
+(exit code 0)
+
+== python benchmarks/run_comparison.py --timeout 60
+/usr/local/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+case_a_custom_sampler: PyTorch normal ...
+case_a_custom_sampler: PyTorch detail-ddp ...
+case_a_custom_sampler: PyTorch detail-ar ...
+case_a_custom_sampler: whyhang ...
+case_b_stream_ends_early: PyTorch normal ...
+case_b_stream_ends_early: PyTorch detail-ddp ...
+case_b_stream_ends_early: PyTorch detail-ar ...
+case_b_stream_ends_early: whyhang ...
+case_c_different_data_size: PyTorch normal ...
+case_c_different_data_size: PyTorch detail-ddp ...
+case_c_different_data_size: PyTorch detail-ar ...
+case_c_different_data_size: whyhang ...
+case_d_different_operations: PyTorch normal ...
+case_d_different_operations: PyTorch detail-ddp ...
+case_d_different_operations: PyTorch detail-ar ...
+case_d_different_operations: whyhang ...
+report_1_parquet_files_per_worker: PyTorch normal ...
+report_1_parquet_files_per_worker: PyTorch detail-ddp ...
+report_1_parquet_files_per_worker: PyTorch detail-ar ...
+report_1_parquet_files_per_worker: whyhang ...
+report_2_tar_files_by_rank: PyTorch normal ...
+report_2_tar_files_by_rank: PyTorch detail-ddp ...
+report_2_tar_files_by_rank: PyTorch detail-ar ...
+report_2_tar_files_by_rank: whyhang ...
+report_3_split_dataset_by_node: PyTorch normal ...
+report_3_split_dataset_by_node: PyTorch detail-ddp ...
+report_3_split_dataset_by_node: PyTorch detail-ar ...
+report_3_split_dataset_by_node: whyhang ...
+report_4_skipped_faulty_samples: PyTorch normal ...
+report_4_skipped_faulty_samples: PyTorch detail-ddp ...
+report_4_skipped_faulty_samples: PyTorch detail-ar ...
+report_4_skipped_faulty_samples: whyhang ...
+
+Time limit per run: 60 s. Training on CPU, Gloo. PyTorch 2.16.0+cu132, Python 3.12.16, Linux 4.19.0-gvisor (x86_64), unknown.
+
+| Case | Ranks | Tool | Found? | Seconds | Rank named | Cause (whyhang) | Outcome |
+|---|---|---|---|---|---|---|---|
+| case_a_custom_sampler | 4 | PyTorch normal | no | 8.0 | - | - | exited with errors [1, 1, 1, -6]: [rank0]: RuntimeError: [/__w/pytorch/pytorch/third_party/gloo/gloo/transport/tcp/pair.cc:545] Read error [127.0.0.1]:401: Connection reset by peer. This is typically caused by a remote worker hanging or bugs in the application. Check the logs of the remote worker before reporting an error. GLHF! 🏖️ |
+| case_a_custom_sampler | 4 | PyTorch detail-ddp | no | 6.2 | - | - | PyTorch crashed (segmentation fault) |
+| case_a_custom_sampler | 4 | PyTorch detail-ar | yes | 6.8 | 3 (correct); votes rank 0: 1, rank 3: 3 | - | mismatch reported by 4 of 4 ranks |
+| case_a_custom_sampler | 4 | whyhang | yes | 3.7 | [3] (correct) | custom_sampler | exit code 1 (problem) |
+| case_b_stream_ends_early | 4 | PyTorch normal | no | 7.7 | - | - | exited with errors [1, 1, -6, 1]: [rank0]: RuntimeError: [/__w/pytorch/pytorch/third_party/gloo/gloo/transport/tcp/pair.cc:561] Connection closed by peer [127.0.0.1]:12260. This is typically caused by a remote worker crashing. Check the logs of the remote worker before reporting an error. GLHF! 🏖️ |
+| case_b_stream_ends_early | 4 | PyTorch detail-ddp | no | 6.4 | - | - | PyTorch crashed (segmentation fault) |
+| case_b_stream_ends_early | 4 | PyTorch detail-ar | yes | 6.8 | 2 (correct); votes rank 0: 1, rank 2: 3 | - | mismatch reported by 4 of 4 ranks |
+| case_b_stream_ends_early | 4 | whyhang | yes | 3.5 | [2] (correct) | iterable_dataset | exit code 1 (problem) |
+| case_c_different_data_size | 4 | PyTorch normal | no | 7.7 | - | - | exited with errors [1, -6, 1, 1]: [rank0]: RuntimeError: [/__w/pytorch/pytorch/third_party/gloo/gloo/transport/tcp/pair.cc:561] Connection closed by peer [127.0.0.1]:36936. This is typically caused by a remote worker crashing. Check the logs of the remote worker before reporting an error. GLHF! 🏖️ |
+| case_c_different_data_size | 4 | PyTorch detail-ddp | no | 6.2 | - | - | PyTorch crashed (segmentation fault) |
+| case_c_different_data_size | 4 | PyTorch detail-ar | yes | 6.3 | 1 (correct); votes rank 0: 1, rank 1: 3 | - | mismatch reported by 4 of 4 ranks |
+| case_c_different_data_size | 4 | whyhang | yes | 3.4 | [1] (correct) | different_data | exit code 1 (problem) |
+| case_d_different_operations | 4 | PyTorch normal | no | 60.0 | - | - | frozen: ranks [0, 1, 2, 3] still running at the time limit |
+| case_d_different_operations | 4 | PyTorch detail-ddp | no | 5.9 | - | - | PyTorch crashed (segmentation fault) |
+| case_d_different_operations | 4 | PyTorch detail-ar | yes | 6.6 | 0 (correct); votes rank 0: 3, rank 1: 1 | - | mismatch reported by 4 of 4 ranks |
+| case_d_different_operations | 4 | whyhang | no | 3.2 | - | - | exit code 0 (ok) |
+| report_1_parquet_files_per_worker | 4 | PyTorch normal | no | 8.7 | - | - | exited with errors [1, 1, 1, -6]: [rank0]: RuntimeError: [/__w/pytorch/pytorch/third_party/gloo/gloo/transport/tcp/pair.cc:545] Read error [127.0.0.1]:14698: Connection reset by peer. This is typically caused by a remote worker hanging or bugs in the application. Check the logs of the remote worker before reporting an error. GLHF! 🏖 |
+| report_1_parquet_files_per_worker | 4 | PyTorch detail-ddp | no | 6.2 | - | - | PyTorch crashed (segmentation fault) |
+| report_1_parquet_files_per_worker | 4 | PyTorch detail-ar | yes | 7.2 | unclear (tie); votes rank 0: 2, rank 2: 2 | - | mismatch reported by 4 of 4 ranks |
+| report_1_parquet_files_per_worker | 4 | whyhang | yes | 6.8 | [2, 3] (correct) | iterable_dataset | exit code 1 (problem) |
+| report_2_tar_files_by_rank | 2 | PyTorch normal | no | 6.2 | - | - | exited with errors [1, -6]: [rank0]: RuntimeError: [/__w/pytorch/pytorch/third_party/gloo/gloo/transport/tcp/pair.cc:545] Read error [127.0.0.1]:34459: Connection reset by peer. This is typically caused by a remote worker hanging or bugs in the application. Check the logs of the remote worker before reporting an error. GLHF! 🏖 |
+| report_2_tar_files_by_rank | 2 | PyTorch detail-ddp | no | 4.7 | - | - | PyTorch crashed (segmentation fault) |
+| report_2_tar_files_by_rank | 2 | PyTorch detail-ar | yes | 7.3 | unclear (tie); votes rank 0: 1, rank 1: 1 | - | mismatch reported by 2 of 2 ranks |
+| report_2_tar_files_by_rank | 2 | whyhang | yes | 3.0 | [1] (correct) | iterable_dataset | exit code 1 (problem) |
+| report_3_split_dataset_by_node | 2 | PyTorch normal | no | 60.0 | - | - | frozen: ranks [0, 1] still running at the time limit |
+| report_3_split_dataset_by_node | 2 | PyTorch detail-ddp | no | 5.4 | - | - | PyTorch crashed (segmentation fault) |
+| report_3_split_dataset_by_node | 2 | PyTorch detail-ar | yes | 4.9 | unclear (tie); votes rank 0: 1, rank 1: 1 | - | mismatch reported by 2 of 2 ranks |
+| report_3_split_dataset_by_node | 2 | whyhang | yes | 2.7 | [1] (correct) | iterable_dataset | exit code 1 (problem) |
+| report_4_skipped_faulty_samples | 8 | PyTorch normal | no | 9.6 | - | - | exited with errors [-6, 1, -6, 1, 1, 1, 1, 1]: Fatal Python error: Aborted |
+| report_4_skipped_faulty_samples | 8 | PyTorch detail-ddp | no | 7.1 | - | - | PyTorch crashed (segmentation fault) |
+| report_4_skipped_faulty_samples | 8 | PyTorch detail-ar | yes | 7.3 | 0 (correct); votes rank 0: 6, rank 1: 2 | - | mismatch reported by 8 of 8 ranks |
+| report_4_skipped_faulty_samples | 8 | whyhang | yes | 4.0 | [0, 2] (correct) | iterable_dataset | exit code 1 (problem) |
+
+(exit code 0)
+
+== python benchmarks/run_scale.py --timeout 900
+/usr/local/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+PyTorch DETAIL ...
+{
+  "tool": "PyTorch DETAIL",
+  "time_limit_reached": false,
+  "seconds_until_first_rank_stopped": 244.4,
+  "mismatch_reported": true,
+  "watchdog_timeout_ranks": [],
+  "ranks_named": [
+    0,
+    3
+  ],
+  "most_named_rank": "3",
+  "still_running_after_check": [],
+  "seconds_total": 244.5,
+  "epoch_end_seconds_by_rank": [
+    240.8
+  ],
+  "last_step_by_rank": [
+    [
+      "350",
+      "215.5"
+    ],
+    [
+      "350",
+      "215.5"
+    ],
+    [
+      "350",
+      "215.4"
+    ],
+    [
+      "350",
+      "215.5"
+    ]
+  ],
+  "exit_codes": [
+    1,
+    1,
+    1,
+    1
+  ],
+  "message": "[rank0]: RuntimeError: Detected mismatch between collectives on ranks. Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=442, OpType=ALLREDUCE, TensorShape=[4217808], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cpu, layout=Strided (default), "
+}
+PyTorch normal ...
+{
+  "tool": "PyTorch normal",
+  "time_limit_reached": false,
+  "seconds_until_first_rank_stopped": 256.1,
+  "mismatch_reported": false,
+  "watchdog_timeout_ranks": [],
+  "ranks_named": [],
+  "most_named_rank": null,
+  "still_running_after_check": [],
+  "seconds_total": 259.0,
+  "epoch_end_seconds_by_rank": [
+    252.8
+  ],
+  "last_step_by_rank": [
+    [
+      "350",
+      "226.1"
+    ],
+    [
+      "350",
+      "226.1"
+    ],
+    [
+      "350",
+      "226.1"
+    ],
+    [
+      "350",
+      "226.1"
+    ]
+  ],
+  "exit_codes": [
+    1,
+    1,
+    1,
+    -6
+  ],
+  "message": null
+}
+whyhang ...
+{
+  "tool": "whyhang",
+  "seconds": 3.7,
+  "exit_code": 1,
+  "result": "problem",
+  "stops_first": [
+    3
+  ],
+  "rank_correct": true,
+  "cause": "custom_sampler",
+  "batches": [
+    391,
+    391,
+    391,
+    390
+  ],
+  "methods": [
+    "indices"
+  ]
+}
+whyhang --full ...
+{
+  "tool": "whyhang --full",
+  "seconds": 3.3,
+  "exit_code": 1,
+  "result": "problem",
+  "stops_first": [
+    3
+  ],
+  "rank_correct": true,
+  "cause": "custom_sampler",
+  "batches": [
+    391,
+    391,
+    391,
+    390
+  ],
+  "methods": [
+    "samples"
+  ]
+}
+(exit code 0)

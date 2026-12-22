@@ -1,0 +1,14 @@
+[rank2]: Traceback (most recent call last):
+[rank2]:   File "/root/whyhang/benchmarks/cases/case_c_different_data_size.py", line 17, in <module>
+[rank2]:     train(build_dataloader)
+[rank2]:   File "/root/whyhang/benchmarks/cases/common.py", line 72, in train
+[rank2]:     loss.backward()  # DDP averages the gradients across all ranks here
+[rank2]:     ^^^^^^^^^^^^^^^
+[rank2]:   File "/usr/local/lib/python3.12/site-packages/torch/_tensor.py", line 647, in backward
+[rank2]:     torch.autograd.backward(
+[rank2]:   File "/usr/local/lib/python3.12/site-packages/torch/autograd/__init__.py", line 406, in backward
+[rank2]:     _engine_run_backward(
+[rank2]:   File "/usr/local/lib/python3.12/site-packages/torch/autograd/graph.py", line 1113, in _engine_run_backward
+[rank2]:     return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+[rank2]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank2]: RuntimeError: [/__w/pytorch/pytorch/third_party/gloo/gloo/transport/tcp/pair.cc:545] Read error [127.0.0.1]:41053: Connection reset by peer. This is typically caused by a remote worker hanging or bugs in the application. Check the logs of the remote worker before reporting an error. GLHF! 🏖️

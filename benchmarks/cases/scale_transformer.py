@@ -12,6 +12,7 @@ import time
 
 import torch
 import torch.distributed as dist
+from common import setup
 from torch import nn
 from torch.utils.data import DataLoader, Dataset, Sampler
 
@@ -83,10 +84,10 @@ def average_gradients(model):
 
 def main():
     start = time.monotonic()
-    dist.init_process_group("gloo")
+    device = setup()  # BENCHMARK_DEVICE=cuda: NCCL on GPUs; default: Gloo on CPU
     rank = dist.get_rank()
     torch.manual_seed(0)
-    model = TinyTransformer()
+    model = TinyTransformer().to(device)
     for parameter in model.parameters():  # same start on every rank, as DDP would do
         dist.broadcast(parameter.data, src=0)
     optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
@@ -95,8 +96,9 @@ def main():
         params = sum(p.numel() for p in model.parameters())
         print(f"{params:,} parameters, {len(loader)} batches on rank 0", flush=True)
 
-    total = torch.zeros(1)
+    total = torch.zeros(1, device=device)
     for step, tokens in enumerate(loader, start=1):
+        tokens = tokens.to(device)
         logits = model(tokens[:, :-1])
         loss = nn.functional.cross_entropy(logits.flatten(0, 1), tokens[:, 1:].flatten())
         optimizer.zero_grad()

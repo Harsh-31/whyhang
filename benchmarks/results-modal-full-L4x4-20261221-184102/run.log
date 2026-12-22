@@ -1,0 +1,244 @@
+
+== nvidia-smi
+Tue Dec 22 02:42:39 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 620.70.10              KMD Version: 620.70.10     CUDA UMD Version: 13.5     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA L4                      On  |   00000000:00:04.0 Off |                    0 |
+| N/A   42C    P8             16W /   72W |       3MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   1  NVIDIA L4                      On  |   00000000:00:05.0 Off |                    0 |
+| N/A   40C    P8             17W /   72W |       3MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   2  NVIDIA L4                      On  |   00000000:00:06.0 Off |                    0 |
+| N/A   37C    P8             13W /   72W |       3MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+|   3  NVIDIA L4                      On  |   00000000:00:07.0 Off |                    0 |
+| N/A   40C    P8             16W /   72W |       3MiB /  23034MiB |      0%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+(exit code 0)
+
+== python -m torch.utils.collect_env > benchmarks/collect_env.txt
+/usr/local/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+<frozen runpy>:128: RuntimeWarning: 'torch.utils.collect_env' found in sys.modules after import of package 'torch.utils', but prior to execution of 'torch.utils.collect_env'; this may result in unpredictable behaviour
+(exit code 0)
+
+== python benchmarks/run_comparison.py --device cuda --timeout 900
+/usr/local/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+case_a_custom_sampler: PyTorch normal ...
+case_a_custom_sampler: PyTorch detail-ddp ...
+case_a_custom_sampler: PyTorch detail-ar ...
+case_a_custom_sampler: whyhang ...
+case_b_stream_ends_early: PyTorch normal ...
+case_b_stream_ends_early: PyTorch detail-ddp ...
+case_b_stream_ends_early: PyTorch detail-ar ...
+case_b_stream_ends_early: whyhang ...
+case_c_different_data_size: PyTorch normal ...
+case_c_different_data_size: PyTorch detail-ddp ...
+case_c_different_data_size: PyTorch detail-ar ...
+case_c_different_data_size: whyhang ...
+case_d_different_operations: PyTorch normal ...
+case_d_different_operations: PyTorch detail-ddp ...
+case_d_different_operations: PyTorch detail-ar ...
+case_d_different_operations: whyhang ...
+report_1_parquet_files_per_worker: PyTorch normal ...
+report_1_parquet_files_per_worker: PyTorch detail-ddp ...
+report_1_parquet_files_per_worker: PyTorch detail-ar ...
+report_1_parquet_files_per_worker: whyhang ...
+report_2_tar_files_by_rank: PyTorch normal ...
+report_2_tar_files_by_rank: PyTorch detail-ddp ...
+report_2_tar_files_by_rank: PyTorch detail-ar ...
+report_2_tar_files_by_rank: whyhang ...
+report_3_split_dataset_by_node: PyTorch normal ...
+report_3_split_dataset_by_node: PyTorch detail-ddp ...
+report_3_split_dataset_by_node: PyTorch detail-ar ...
+report_3_split_dataset_by_node: whyhang ...
+report_4_skipped_faulty_samples: skipped, needs 8 GPUs, this machine has 4
+
+Time limit per run: 900 s. Training on NVIDIA L4, NCCL 2.32.3. PyTorch 2.16.0+cu132, Python 3.12.16, Linux 4.19.0-gvisor (x86_64), unknown.
+
+- report_4_skipped_faulty_samples: skipped, needs 8 GPUs, this machine has 4
+
+| Case | Ranks | Tool | Found? | Seconds | Rank named | Cause (whyhang) | Outcome |
+|---|---|---|---|---|---|---|---|
+| case_a_custom_sampler | 4 | PyTorch normal | no | 612.3 | - | - | finished without any error |
+| case_a_custom_sampler | 4 | PyTorch detail-ddp | yes | 10.4 | 3 (correct); votes rank 0: 1, rank 3: 3 | - | mismatch reported by 4 of 4 ranks |
+| case_a_custom_sampler | 4 | PyTorch detail-ar | yes | 8.8 | 3 (correct); votes rank 0: 1, rank 3: 3 | - | mismatch reported by 4 of 4 ranks |
+| case_a_custom_sampler | 4 | whyhang | yes | 3.7 | [3] (correct) | custom_sampler | exit code 1 (problem) |
+| case_b_stream_ends_early | 4 | PyTorch normal | no | 611.9 | - | - | finished without any error |
+| case_b_stream_ends_early | 4 | PyTorch detail-ddp | yes | 11.3 | 2 (correct); votes rank 0: 1, rank 2: 3 | - | mismatch reported by 4 of 4 ranks |
+| case_b_stream_ends_early | 4 | PyTorch detail-ar | yes | 9.6 | 2 (correct); votes rank 0: 1, rank 2: 3 | - | mismatch reported by 4 of 4 ranks |
+| case_b_stream_ends_early | 4 | whyhang | yes | 3.8 | [2] (correct) | iterable_dataset | exit code 1 (problem) |
+| case_c_different_data_size | 4 | PyTorch normal | no | 900.0 | - | - | frozen: ranks [1] still running at the time limit |
+| case_c_different_data_size | 4 | PyTorch detail-ddp | yes | 11.2 | 1 (correct); votes rank 0: 1, rank 1: 3 | - | mismatch reported by 4 of 4 ranks |
+| case_c_different_data_size | 4 | PyTorch detail-ar | yes | 8.6 | 1 (correct); votes rank 0: 1, rank 1: 3 | - | mismatch reported by 4 of 4 ranks |
+| case_c_different_data_size | 4 | whyhang | yes | 3.1 | [1] (correct) | different_data | exit code 1 (problem) |
+| case_d_different_operations | 4 | PyTorch normal | no | 900.0 | - | - | frozen: ranks [0] still running at the time limit |
+| case_d_different_operations | 4 | PyTorch detail-ddp | yes | 11.7 | 0 (correct); votes rank 0: 3, rank 1: 1 | - | mismatch reported by 4 of 4 ranks |
+| case_d_different_operations | 4 | PyTorch detail-ar | yes | 9.5 | 0 (correct); votes rank 0: 3, rank 1: 1 | - | mismatch reported by 4 of 4 ranks |
+| case_d_different_operations | 4 | whyhang | no | 3.4 | - | - | exit code 0 (ok) |
+| report_1_parquet_files_per_worker | 4 | PyTorch normal | no | 623.6 | - | - | exited with errors [-6, -6, 0, 0]: Fatal Python error: Aborted |
+| report_1_parquet_files_per_worker | 4 | PyTorch detail-ddp | yes | 12.3 | unclear (tie); votes rank 0: 2, rank 2: 2 | - | mismatch reported by 4 of 4 ranks |
+| report_1_parquet_files_per_worker | 4 | PyTorch detail-ar | yes | 10.6 | unclear (tie); votes rank 0: 2, rank 2: 2 | - | mismatch reported by 4 of 4 ranks |
+| report_1_parquet_files_per_worker | 4 | whyhang | yes | 8.0 | [2, 3] (correct) | iterable_dataset | exit code 1 (problem) |
+| report_2_tar_files_by_rank | 2 | PyTorch normal | no | 900.0 | - | - | frozen: ranks [1] still running at the time limit; ranks [0] had exited with an error |
+| report_2_tar_files_by_rank | 2 | PyTorch detail-ddp | yes | 11.7 | unclear (tie); votes rank 0: 1, rank 1: 1 | - | mismatch reported by 2 of 2 ranks |
+| report_2_tar_files_by_rank | 2 | PyTorch detail-ar | yes | 9.7 | unclear (tie); votes rank 0: 1, rank 1: 1 | - | mismatch reported by 2 of 2 ranks |
+| report_2_tar_files_by_rank | 2 | whyhang | yes | 3.1 | [1] (correct) | iterable_dataset | exit code 1 (problem) |
+| report_3_split_dataset_by_node | 2 | PyTorch normal | no | 900.0 | - | - | frozen: ranks [1] still running at the time limit |
+| report_3_split_dataset_by_node | 2 | PyTorch detail-ddp | yes | 10.3 | unclear (tie); votes rank 0: 1, rank 1: 1 | - | mismatch reported by 2 of 2 ranks |
+| report_3_split_dataset_by_node | 2 | PyTorch detail-ar | yes | 8.9 | unclear (tie); votes rank 0: 1, rank 1: 1 | - | mismatch reported by 2 of 2 ranks |
+| report_3_split_dataset_by_node | 2 | whyhang | yes | 3.2 | [1] (correct) | iterable_dataset | exit code 1 (problem) |
+
+(exit code 0)
+
+== python benchmarks/run_scale.py --device cuda --timeout 1800 --frozen-check 900
+/usr/local/lib/python3.12/site-packages/torch/_subclasses/functional_tensor.py:376: UserWarning: Failed to initialize NumPy: No module named 'numpy' (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_numpy.cpp:82.)
+  cpu = _conversion_method_template(device=torch.device("cpu"))
+PyTorch DETAIL ...
+{
+  "tool": "PyTorch DETAIL",
+  "time_limit_reached": false,
+  "seconds_until_first_rank_stopped": 18.5,
+  "mismatch_reported": true,
+  "watchdog_timeout_ranks": [],
+  "ranks_named": [
+    0,
+    3
+  ],
+  "most_named_rank": "3",
+  "still_running_after_check": [],
+  "seconds_total": 18.7,
+  "epoch_end_seconds_by_rank": [
+    14.0
+  ],
+  "last_step_by_rank": [
+    [
+      "350",
+      "13.2"
+    ],
+    [
+      "350",
+      "13.2"
+    ],
+    [
+      "350",
+      "13.2"
+    ],
+    [
+      "350",
+      "13.2"
+    ]
+  ],
+  "exit_codes": [
+    1,
+    1,
+    1,
+    1
+  ],
+  "message": "[rank0]: RuntimeError: Detected mismatch between collectives on ranks. Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=442, OpType=ALLREDUCE, TensorShape=[4217808], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cuda, layout=Strided (default),"
+}
+PyTorch normal ...
+{
+  "tool": "PyTorch normal",
+  "time_limit_reached": false,
+  "seconds_until_first_rank_stopped": 618.9,
+  "mismatch_reported": false,
+  "watchdog_timeout_ranks": [],
+  "ranks_named": [],
+  "most_named_rank": null,
+  "still_running_after_check": [],
+  "seconds_total": 619.1,
+  "epoch_end_seconds_by_rank": [
+    12.7,
+    12.7,
+    12.7,
+    12.7
+  ],
+  "last_step_by_rank": [
+    [
+      "350",
+      "11.9"
+    ],
+    [
+      "350",
+      "11.9"
+    ],
+    [
+      "350",
+      "11.9"
+    ],
+    [
+      "350",
+      "11.9"
+    ]
+  ],
+  "exit_codes": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "message": null
+}
+whyhang ...
+{
+  "tool": "whyhang",
+  "seconds": 4.7,
+  "exit_code": 1,
+  "result": "problem",
+  "stops_first": [
+    3
+  ],
+  "rank_correct": true,
+  "cause": "custom_sampler",
+  "batches": [
+    391,
+    391,
+    391,
+    390
+  ],
+  "methods": [
+    "indices"
+  ]
+}
+whyhang --full ...
+{
+  "tool": "whyhang --full",
+  "seconds": 3.5,
+  "exit_code": 1,
+  "result": "problem",
+  "stops_first": [
+    3
+  ],
+  "rank_correct": true,
+  "cause": "custom_sampler",
+  "batches": [
+    391,
+    391,
+    391,
+    390
+  ],
+  "methods": [
+    "samples"
+  ]
+}
+(exit code 0)

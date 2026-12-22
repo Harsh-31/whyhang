@@ -1,0 +1,73 @@
+{
+  "tool": "whyhang",
+  "version": "0.1.0.dev0",
+  "result": "problem",
+  "exit_code": 1,
+  "target": "report_1_parquet_files_per_worker:build_dataloader",
+  "world_size": 4,
+  "methods": [
+    "samples"
+  ],
+  "epochs": [
+    {
+      "epoch": 0,
+      "answer": "different",
+      "ranks": [
+        {
+          "rank": 0,
+          "batches": 93,
+          "finished": true,
+          "last_batch_size": 32,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        },
+        {
+          "rank": 1,
+          "batches": 93,
+          "finished": true,
+          "last_batch_size": 32,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        },
+        {
+          "rank": 2,
+          "batches": 62,
+          "finished": true,
+          "last_batch_size": 32,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        },
+        {
+          "rank": 3,
+          "batches": 62,
+          "finished": true,
+          "last_batch_size": 32,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        }
+      ]
+    }
+  ],
+  "problem": {
+    "epoch": 0,
+    "stops_first": [
+      2,
+      3
+    ]
+  },
+  "cause": {
+    "kind": "iterable_dataset",
+    "explanation": "Dataset \"ParquetLikeDataset\" (report_1_parquet_files_per_worker.py:43) is an IterableDataset: a stream of data that decides itself when to stop. The stream ended earlier on ranks 2 and 3.",
+    "fix": "Make the stream give every rank the same number of batches, for example by splitting the data into equal parts per rank. Or stop every rank after the same fixed number of steps.",
+    "class": "ParquetLikeDataset",
+    "file": "report_1_parquet_files_per_worker.py",
+    "line": 43
+  },
+  "notes": [],
+  "error": null,
+  "report": "PROBLEM: ranks do not get the same number of batches (epoch 0)\n\n  rank 0   93\n  rank 1   93\n  rank 2   62   <- stops first\n  rank 3   62   <- stops first\n\nWhat can happen:\n  Ranks 0 and 1 start batch 63, but ranks 2 and 3 have no batch left.\n  Training will probably freeze there, unless your loop handles uneven data.\n\nLikely cause:\n  Dataset \"ParquetLikeDataset\" (report_1_parquet_files_per_worker.py:43) is an\n  IterableDataset: a stream of data that decides itself when to stop. The\n  stream ended earlier on ranks 2 and 3.\n\nHow to fix it:\n  Make the stream give every rank the same number of batches, for example by\n  splitting the data into equal parts per rank. Or stop every rank after the\n  same fixed number of steps.\n\nMethod: loaded the real data."
+}

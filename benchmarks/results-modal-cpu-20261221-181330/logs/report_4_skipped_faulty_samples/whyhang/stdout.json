@@ -1,0 +1,109 @@
+{
+  "tool": "whyhang",
+  "version": "0.1.0.dev0",
+  "result": "problem",
+  "exit_code": 1,
+  "target": "report_4_skipped_faulty_samples:build_dataloader",
+  "world_size": 8,
+  "methods": [
+    "samples"
+  ],
+  "epochs": [
+    {
+      "epoch": 0,
+      "answer": "different",
+      "ranks": [
+        {
+          "rank": 0,
+          "batches": 11,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        },
+        {
+          "rank": 1,
+          "batches": 12,
+          "finished": true,
+          "last_batch_size": 1,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        },
+        {
+          "rank": 2,
+          "batches": 11,
+          "finished": true,
+          "last_batch_size": 7,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        },
+        {
+          "rank": 3,
+          "batches": 12,
+          "finished": true,
+          "last_batch_size": 4,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        },
+        {
+          "rank": 4,
+          "batches": 12,
+          "finished": true,
+          "last_batch_size": 4,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        },
+        {
+          "rank": 5,
+          "batches": 12,
+          "finished": true,
+          "last_batch_size": 1,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        },
+        {
+          "rank": 6,
+          "batches": 12,
+          "finished": true,
+          "last_batch_size": 1,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        },
+        {
+          "rank": 7,
+          "batches": 12,
+          "finished": true,
+          "last_batch_size": 4,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        }
+      ]
+    }
+  ],
+  "problem": {
+    "epoch": 0,
+    "stops_first": [
+      0,
+      2
+    ]
+  },
+  "cause": {
+    "kind": "iterable_dataset",
+    "explanation": "Dataset \"ShardSkippingFaulty\" (report_4_skipped_faulty_samples.py:42) is an IterableDataset: a stream of data that decides itself when to stop. The stream ended earlier on ranks 0 and 2.",
+    "fix": "Make the stream give every rank the same number of batches, for example by splitting the data into equal parts per rank. Or stop every rank after the same fixed number of steps.",
+    "class": "ShardSkippingFaulty",
+    "file": "report_4_skipped_faulty_samples.py",
+    "line": 42
+  },
+  "notes": [],
+  "error": null,
+  "report": "PROBLEM: ranks do not get the same number of batches (epoch 0)\n\n  rank 0   11   <- stops first\n  rank 1   12\n  rank 2   11   <- stops first\n  rank 3   12\n  rank 4   12\n  rank 5   12\n  rank 6   12\n  rank 7   12\n\nWhat can happen:\n  Ranks 1, 3, 4, 5, 6 and 7 start batch 12, but ranks 0 and 2 have no batch left.\n  Training will probably freeze there, unless your loop handles uneven data.\n\nLikely cause:\n  Dataset \"ShardSkippingFaulty\" (report_4_skipped_faulty_samples.py:42) is an\n  IterableDataset: a stream of data that decides itself when to stop. The\n  stream ended earlier on ranks 0 and 2.\n\nHow to fix it:\n  Make the stream give every rank the same number of batches, for example by\n  splitting the data into equal parts per rank. Or stop every rank after the\n  same fixed number of steps.\n\nMethod: loaded the real data."
+}
