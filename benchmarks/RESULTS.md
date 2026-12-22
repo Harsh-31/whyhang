@@ -53,6 +53,27 @@ What a user sees in a normal run on GPUs:
 `report_1` took 8.0 s with whyhang, longer than the others, for the same reason as on the Mac: it
 uses 2 DataLoader workers per rank.
 
+### whyhang's counts against what the GPUs really did
+
+The answer key above says which rank is short. This check does not rely on it: it compares the
+number of batches whyhang counted for each rank, on CPU before training, with the number of
+steps that rank really ran on the GPUs. The training loop prints
+`rank R: epoch 0 done after N steps` when a rank runs out of batches, one step per batch.
+`python benchmarks/check_counts.py` reads those lines from the normal runs; the tables are in
+`count_check.md` in each results folder.
+
+| Run | Ranks with a real count in the logs | Same count as whyhang |
+|---|---|---|
+| Full run (7 cases) | 21 | 21 |
+| Smoke test (case a) | 4 | 4 |
+
+Three ranks (ranks 0 and 1 in report 1, rank 0 in report 2) froze before reaching the end of
+their data, so their real count is not in the logs. They are the three ranks that whyhang said
+have more batches than the shortest rank, which is why they were left waiting. The scale test
+logs only every 50th step, so it is not part of this check, and the Linux CPU run has no counts
+to compare because its ranks stopped with errors before the end of their data. A copy of the
+smoke-test logs with one count changed made the check fail, as it should.
+
 ### Scale test on 4 GPUs
 
 The small transformer from the scale test below, on 4 L4 GPUs:
