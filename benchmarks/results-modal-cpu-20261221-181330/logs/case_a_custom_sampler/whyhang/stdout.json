@@ -1,0 +1,72 @@
+{
+  "tool": "whyhang",
+  "version": "0.1.0.dev0",
+  "result": "problem",
+  "exit_code": 1,
+  "target": "case_a_custom_sampler:build_dataloader",
+  "world_size": 4,
+  "methods": [
+    "indices"
+  ],
+  "epochs": [
+    {
+      "epoch": 0,
+      "answer": "different",
+      "ranks": [
+        {
+          "rank": 0,
+          "batches": 8,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": 64,
+          "reported_length": 8,
+          "dataset_length": 255
+        },
+        {
+          "rank": 1,
+          "batches": 8,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": 64,
+          "reported_length": 8,
+          "dataset_length": 255
+        },
+        {
+          "rank": 2,
+          "batches": 8,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": 64,
+          "reported_length": 8,
+          "dataset_length": 255
+        },
+        {
+          "rank": 3,
+          "batches": 7,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": 63,
+          "reported_length": 7,
+          "dataset_length": 255
+        }
+      ]
+    }
+  ],
+  "problem": {
+    "epoch": 0,
+    "stops_first": [
+      3
+    ]
+  },
+  "cause": {
+    "kind": "custom_sampler",
+    "explanation": "Custom sampler \"EveryNth\" (case_a_custom_sampler.py:13) gave rank 3 fewer samples than the other ranks. drop_last=True on the DataLoader does not fix this. It drops the last, incomplete batch on each rank separately. It does not make the ranks equal.",
+    "fix": "Make the sampler give every rank the same number of samples: drop the extra samples, or pad by repeating a few. PyTorch's DistributedSampler does this.",
+    "class": "EveryNth",
+    "file": "case_a_custom_sampler.py",
+    "line": 13
+  },
+  "notes": [],
+  "error": null,
+  "report": "PROBLEM: ranks do not get the same number of batches (epoch 0)\n\n           batches   samples\n  rank 0         8        64\n  rank 1         8        64\n  rank 2         8        64\n  rank 3         7        63   <- stops first\n\nWhat can happen:\n  Ranks 0, 1 and 2 start batch 8, but rank 3 has no batch left.\n  Training will probably freeze there, unless your loop handles uneven data.\n\nLikely cause:\n  Custom sampler \"EveryNth\" (case_a_custom_sampler.py:13) gave rank 3 fewer\n  samples than the other ranks.\n\n  drop_last=True on the DataLoader does not fix this. It drops the last,\n  incomplete batch on each rank separately. It does not make the ranks equal.\n\nHow to fix it:\n  Make the sampler give every rank the same number of samples: drop the extra\n  samples, or pad by repeating a few. PyTorch's DistributedSampler does this.\n\nMethod: counted batches of indices. The samples themselves were not loaded."
+}

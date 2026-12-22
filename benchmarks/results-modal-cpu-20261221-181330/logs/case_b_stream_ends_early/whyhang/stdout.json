@@ -1,0 +1,72 @@
+{
+  "tool": "whyhang",
+  "version": "0.1.0.dev0",
+  "result": "problem",
+  "exit_code": 1,
+  "target": "case_b_stream_ends_early:build_dataloader",
+  "world_size": 4,
+  "methods": [
+    "samples"
+  ],
+  "epochs": [
+    {
+      "epoch": 0,
+      "answer": "different",
+      "ranks": [
+        {
+          "rank": 0,
+          "batches": 8,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        },
+        {
+          "rank": 1,
+          "batches": 8,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        },
+        {
+          "rank": 2,
+          "batches": 7,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        },
+        {
+          "rank": 3,
+          "batches": 8,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        }
+      ]
+    }
+  ],
+  "problem": {
+    "epoch": 0,
+    "stops_first": [
+      2
+    ]
+  },
+  "cause": {
+    "kind": "iterable_dataset",
+    "explanation": "Dataset \"RankStream\" (case_b_stream_ends_early.py:11) is an IterableDataset: a stream of data that decides itself when to stop. The stream ended earlier on rank 2.",
+    "fix": "Make the stream give every rank the same number of batches, for example by splitting the data into equal parts per rank. Or stop every rank after the same fixed number of steps.",
+    "class": "RankStream",
+    "file": "case_b_stream_ends_early.py",
+    "line": 11
+  },
+  "notes": [],
+  "error": null,
+  "report": "PROBLEM: ranks do not get the same number of batches (epoch 0)\n\n  rank 0   8\n  rank 1   8\n  rank 2   7   <- stops first\n  rank 3   8\n\nWhat can happen:\n  Ranks 0, 1 and 3 start batch 8, but rank 2 has no batch left.\n  Training will probably freeze there, unless your loop handles uneven data.\n\nLikely cause:\n  Dataset \"RankStream\" (case_b_stream_ends_early.py:11) is an IterableDataset:\n  a stream of data that decides itself when to stop. The stream ended earlier\n  on rank 2.\n\nHow to fix it:\n  Make the stream give every rank the same number of batches, for example by\n  splitting the data into equal parts per rank. Or stop every rank after the\n  same fixed number of steps.\n\nMethod: loaded the real data."
+}

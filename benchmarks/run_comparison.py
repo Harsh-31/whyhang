@@ -4,8 +4,9 @@ Run from the repository root, with whyhang installed:
 
     python benchmarks/run_comparison.py
 
-For every case in benchmarks/cases/ this runs the training script on 4 CPU ranks with Gloo, in
-three ways, and then whyhang on the same data:
+For every case in benchmarks/cases/ this runs the training script on 4 CPU ranks with Gloo
+(or, with --device cuda, on one NVIDIA GPU per rank with NCCL) in three ways, and then whyhang
+on the same data. whyhang itself always runs on CPU:
 
   normal      DDP training, no debug mode: what a user normally sees
   detail-ddp  DDP training with TORCH_DISTRIBUTED_DEBUG=DETAIL
@@ -53,6 +54,18 @@ SETS = {
     "reports": [name for name in TRUTH if name.startswith("report_")],
 }
 
+# What PyTorch prints when a rank waited for a collective longer than the NCCL timeout: the text
+# of older versions, and that of PyTorch 2.16 ("WorkNCCL.cpp:379 ... Operation timed out after
+# 600000 ms").
+WATCHDOG_PATTERN = re.compile(
+    r"Watchdog caught collective operation timeout|WorkNCCL.*Operation timed out after \d+ ms"
+)
+
+
+def timed_out(log):
+    return bool(WATCHDOG_PATTERN.search(log))
+
+
 VARIANTS = {
     "normal": {"BENCHMARK_DDP": "1"},
     "detail-ddp": {"BENCHMARK_DDP": "1", "TORCH_DISTRIBUTED_DEBUG": "DETAIL"},
@@ -65,14 +78,36 @@ def main():
     parser.add_argument("--timeout", type=float, default=60, help="seconds per run (default 60)")
     parser.add_argument("--set", choices=["cases", "reports", "all"], default="all")
     parser.add_argument("--cases", nargs="*", help="run only these cases")
+    parser.add_argument(
+        "--device",
+        choices=["cpu", "cuda"],
+        default="cpu",
+        help="train on CPU with Gloo (default) or on NVIDIA GPUs with NCCL, one GPU per rank. "
+        "whyhang itself always runs on CPU.",
+    )
     args = parser.parse_args()
     cases = args.cases or (list(TRUTH) if args.set == "all" else SETS[args.set])
+    gpus = gpu_count() if args.device == "cuda" else None
+    if args.device == "cuda" and not gpus:
+        raise SystemExit("--device cuda: PyTorch sees no GPU on this machine")
 
-    results = {"machine": machine(), "timeout_seconds": args.timeout, "runs": []}
+    results = {
+        "machine": machine(),
+        "device": args.device,
+        "timeout_seconds": args.timeout,
+        "runs": [],
+        "skipped": [],
+    }
     for case in cases:
+        if gpus is not None and world_size(case) > gpus:
+            note = f"{case}: skipped, needs {world_size(case)} GPUs, this machine has {gpus}"
+            print(note, flush=True)
+            results["skipped"].append(note)
+            continue
         for variant, extra_env in VARIANTS.items():
             print(f"{case}: PyTorch {variant} ...", flush=True)
-            results["runs"].append(run_pytorch(case, variant, extra_env, args.timeout))
+            env = {**extra_env, "BENCHMARK_DEVICE": args.device}
+            results["runs"].append(run_pytorch(case, variant, env, args.timeout))
         print(f"{case}: whyhang ...", flush=True)
         results["runs"].append(run_whyhang(case, args.timeout))
 
@@ -154,8 +189,17 @@ def grade_pytorch(case, variant, logs, exit_codes, still_running, elapsed, first
     ranked = votes.most_common(2)
     clear = ranked and (len(ranked) == 1 or ranked[0][1] > ranked[1][1])
     named_rank = ranked[0][0] if clear else None
+    watchdog = [i for i, log in enumerate(logs) if timed_out(log)]
     if mismatch:
         outcome = f"mismatch reported by {len(mismatch)} of {len(logs)} ranks"
+    elif watchdog:
+        # NCCL only: PyTorch's watchdog stopped ranks that waited longer than its timeout.
+        seconds = first_failure or elapsed
+        outcome = f"NCCL timeout on ranks {watchdog}, after {seconds:.0f} s"
+        if still_running:
+            outcome += f"; ranks {still_running} still running at the time limit"
+        elif all(code == 0 for code in exit_codes):
+            outcome += "; then every rank exited with code 0 (success)"
     elif any(code == -signal.SIGSEGV for code in exit_codes):
         outcome = "PyTorch crashed (segmentation fault)"
     elif still_running:
@@ -222,11 +266,16 @@ def run_whyhang(case, timeout):
 
 def markdown(results):
     machine_info = results["machine"]
+    trained_on = "CPU, Gloo"
+    if results.get("device") == "cuda":
+        trained_on = f"{machine_info['gpu']}, NCCL {machine_info['nccl']}"
     lines = [
-        f"Time limit per run: {results['timeout_seconds']:g} s. "
+        f"Time limit per run: {results['timeout_seconds']:g} s. Training on {trained_on}. "
         f"PyTorch {machine_info['torch']}, Python {machine_info['python']}, "
         f"{machine_info['os']}, {machine_info['cpu']}.",
         "",
+        *(f"- {note}" for note in results.get("skipped", [])),
+        *([""] if results.get("skipped") else []),
         "| Case | Ranks | Tool | Found? | Seconds | Rank named | Cause (whyhang) | Outcome |",
         "|---|---|---|---|---|---|---|---|",
     ]
@@ -268,8 +317,28 @@ def machine():
         "cpu_count": os.cpu_count(),
         "python": platform.python_version(),
         "torch": torch.__version__,
+        "cuda": torch.version.cuda,
+        "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+        "gpu_count": torch.cuda.device_count(),
+        "nccl": nccl_version(torch),
         "whyhang_commit": run_text(["git", "rev-parse", "--short", "HEAD"], cwd=HERE),
     }
+
+
+def nccl_version(torch):
+    if not torch.cuda.is_available():
+        return None
+    try:
+        version = torch.cuda.nccl.version()
+    except (AttributeError, RuntimeError):
+        return None
+    return ".".join(map(str, version)) if isinstance(version, tuple) else str(version)
+
+
+def gpu_count():
+    import torch
+
+    return torch.cuda.device_count()
 
 
 def run_text(command, cwd=None):

@@ -1,0 +1,21 @@
+rank 1: step 50 at 6.8 s
+rank 1: step 100 at 7.8 s
+rank 1: step 150 at 8.9 s
+rank 1: step 200 at 10.0 s
+rank 1: step 250 at 11.0 s
+rank 1: step 300 at 12.1 s
+rank 1: step 350 at 13.2 s
+[rank1]: Traceback (most recent call last):
+[rank1]:   File "/root/whyhang/benchmarks/cases/scale_transformer.py", line 118, in <module>
+[rank1]:     main()
+[rank1]:   File "/root/whyhang/benchmarks/cases/scale_transformer.py", line 106, in main
+[rank1]:     average_gradients(model)
+[rank1]:   File "/root/whyhang/benchmarks/cases/scale_transformer.py", line 77, in average_gradients
+[rank1]:     dist.all_reduce(flat)
+[rank1]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/c10d_logger.py", line 85, in wrapper
+[rank1]:     return func(*args, **kwargs)
+[rank1]:            ^^^^^^^^^^^^^^^^^^^^^
+[rank1]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/distributed_c10d.py", line 3967, in all_reduce
+[rank1]:     work = group.allreduce([tensor], opts)
+[rank1]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank1]: RuntimeError: Detected mismatch between collectives on ranks. Rank 1 is running collective: CollectiveFingerPrint(SequenceNumber=442, OpType=ALLREDUCE, TensorShape=[4217808], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cuda, layout=Strided (default), requires_grad=false (default), pinned_memory=false (default), memory_format=(nullopt))], PythonGcCounts=[154, 10, 1], SteadyClockTimeMs=5659424), but Rank 3 is running collective: CollectiveFingerPrint(SequenceNumber=442, OpType=ALLREDUCE, TensorShape=[1], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cuda, layout=Strided (default), requires_grad=false (default), pinned_memory=false (default), memory_format=(nullopt))]).Collectives differ in the following aspects:   Tensor Tensor shapes: 4217808vs 1

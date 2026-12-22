@@ -1,0 +1,54 @@
+{
+  "tool": "whyhang",
+  "version": "0.1.0.dev0",
+  "result": "problem",
+  "exit_code": 1,
+  "target": "report_3_split_dataset_by_node:build_dataloader",
+  "world_size": 2,
+  "methods": [
+    "samples"
+  ],
+  "epochs": [
+    {
+      "epoch": 0,
+      "answer": "different",
+      "ranks": [
+        {
+          "rank": 0,
+          "batches": 2,
+          "finished": true,
+          "last_batch_size": 1,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        },
+        {
+          "rank": 1,
+          "batches": 1,
+          "finished": true,
+          "last_batch_size": 2,
+          "samples": null,
+          "reported_length": null,
+          "dataset_length": null
+        }
+      ]
+    }
+  ],
+  "problem": {
+    "epoch": 0,
+    "stops_first": [
+      1
+    ]
+  },
+  "cause": {
+    "kind": "iterable_dataset",
+    "explanation": "Dataset \"SplitByNode\" (report_3_split_dataset_by_node.py:31) is an IterableDataset: a stream of data that decides itself when to stop. The stream ended earlier on rank 1.",
+    "fix": "Make the stream give every rank the same number of batches, for example by splitting the data into equal parts per rank. Or stop every rank after the same fixed number of steps.",
+    "class": "SplitByNode",
+    "file": "report_3_split_dataset_by_node.py",
+    "line": 31
+  },
+  "notes": [],
+  "error": null,
+  "report": "PROBLEM: ranks do not get the same number of batches (epoch 0)\n\n  rank 0   2\n  rank 1   1   <- stops first\n\nWhat can happen:\n  Rank 0 starts batch 2, but rank 1 has no batch left.\n  Training will probably freeze there, unless your loop handles uneven data.\n\nLikely cause:\n  Dataset \"SplitByNode\" (report_3_split_dataset_by_node.py:31) is an\n  IterableDataset: a stream of data that decides itself when to stop. The\n  stream ended earlier on rank 1.\n\nHow to fix it:\n  Make the stream give every rank the same number of batches, for example by\n  splitting the data into equal parts per rank. Or stop every rank after the\n  same fixed number of steps.\n\nMethod: loaded the real data."
+}

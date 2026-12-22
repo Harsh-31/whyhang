@@ -1,0 +1,19 @@
+rank 3: step 50 at 35.6 s
+rank 3: step 100 at 66.2 s
+rank 3: step 150 at 98.2 s
+rank 3: step 200 at 128.1 s
+rank 3: step 250 at 159.2 s
+rank 3: step 300 at 192.4 s
+rank 3: step 350 at 226.1 s
+rank 3: end of epoch 1 at 252.8 s
+terminate called after throwing an instance of 'gloo::EnforceNotMet'
+  what():  [enforce fail at /__w/pytorch/pytorch/third_party/gloo/gloo/transport/tcp/pair.cc:464] op.preamble.length <= op.nbytes. 843564 vs 4. Received data size doesn't match expected size. Is there a distributed collective mismatch in your code?
+Fatal Python error: Aborted
+
+Thread 0x00002afa7f2dc340 (most recent call first):
+  File "/usr/local/lib/python3.12/site-packages/torch/distributed/distributed_c10d.py", line 3974 in all_reduce
+  File "/usr/local/lib/python3.12/site-packages/torch/distributed/c10d_logger.py", line 85 in wrapper
+  File "/root/whyhang/benchmarks/cases/scale_transformer.py", line 113 in main
+  File "/root/whyhang/benchmarks/cases/scale_transformer.py", line 118 in <module>
+
+Extension modules: torch._C, torch._C._dynamo.autograd_compiler, torch._C._dynamo.eval_frame, torch._C._dynamo.guards, torch._C._dynamo.utils, torch._C._fft, torch._C._linalg, torch._C._nested, torch._C._nn, torch._C._sparse, torch._C._special, cuda.bindings._internal.utils, cuda.bindings._internal.driver, cuda.bindings.cydriver, cuda.bindings.driver, cuda.bindings._internal.runtime_ptds, cuda.bindings._internal.runtime, cuda.bindings.cyruntime, cuda.bindings.runtime (total: 19)

@@ -1,0 +1,19 @@
+[rank0]: Traceback (most recent call last):
+[rank0]:   File "/root/whyhang/benchmarks/cases/report_3_split_dataset_by_node.py", line 47, in <module>
+[rank0]:     train(build_dataloader)
+[rank0]:   File "/root/whyhang/benchmarks/cases/common.py", line 70, in train
+[rank0]:     loss = model(batch.to(device)).pow(2).mean()
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/usr/local/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1788, in _wrapped_call_impl
+[rank0]:     return self._call_impl(*args, **kwargs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/usr/local/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1799, in _call_impl
+[rank0]:     return forward_call(*args, **kwargs)
+[rank0]:            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/usr/local/lib/python3.12/site-packages/torch/nn/parallel/distributed.py", line 1923, in forward
+[rank0]:     inputs, kwargs = self._pre_forward(*inputs, **kwargs)
+[rank0]:                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]:   File "/usr/local/lib/python3.12/site-packages/torch/nn/parallel/distributed.py", line 1812, in _pre_forward
+[rank0]:     if torch.is_grad_enabled() and self.reducer._rebuild_buckets():
+[rank0]:                                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+[rank0]: RuntimeError: Detected mismatch between collectives on ranks. Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=4, OpType=BROADCAST, TensorShape=[3], TensorDtypes=[Int], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cuda, layout=Strided (default), requires_grad=false (default), pinned_memory=false (default), memory_format=(nullopt))], PythonGcCounts=[85, 8, 1], SteadyClockTimeMs=5625175), but Rank 1 is running collective: CollectiveFingerPrint(SequenceNumber=4, OpType=ALLREDUCE, TensorShape=[1], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cuda, layout=Strided (default), requires_grad=false (default), pinned_memory=false (default), memory_format=(nullopt))]).Collectives differ in the following aspects:   Op type: BROADCASTvs ALLREDUCE  Tensor Tensor shapes: 3vs 1  Tensor Tensor dtypes: Intvs Float

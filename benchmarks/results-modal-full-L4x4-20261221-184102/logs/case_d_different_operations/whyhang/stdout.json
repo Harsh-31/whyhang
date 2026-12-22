@@ -1,0 +1,60 @@
+{
+  "tool": "whyhang",
+  "version": "0.1.0.dev0",
+  "result": "ok",
+  "exit_code": 0,
+  "target": "case_d_different_operations:build_dataloader",
+  "world_size": 4,
+  "methods": [
+    "indices"
+  ],
+  "epochs": [
+    {
+      "epoch": 0,
+      "answer": "same",
+      "ranks": [
+        {
+          "rank": 0,
+          "batches": 8,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": 64,
+          "reported_length": 8,
+          "dataset_length": 256
+        },
+        {
+          "rank": 1,
+          "batches": 8,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": 64,
+          "reported_length": 8,
+          "dataset_length": 256
+        },
+        {
+          "rank": 2,
+          "batches": 8,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": 64,
+          "reported_length": 8,
+          "dataset_length": 256
+        },
+        {
+          "rank": 3,
+          "batches": 8,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": 64,
+          "reported_length": 8,
+          "dataset_length": 256
+        }
+      ]
+    }
+  ],
+  "problem": null,
+  "cause": null,
+  "notes": [],
+  "error": null,
+  "report": "OK: all 4 ranks got 8 batches (1 epoch checked).\nThis checks batch counts only. It does not prove that training cannot freeze.\n\nMethod: counted batches of indices. The samples themselves were not loaded."
+}

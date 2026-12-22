@@ -1,0 +1,72 @@
+{
+  "tool": "whyhang",
+  "version": "0.1.0.dev0",
+  "result": "problem",
+  "exit_code": 1,
+  "target": "case_c_different_data_size:build_dataloader",
+  "world_size": 4,
+  "methods": [
+    "indices"
+  ],
+  "epochs": [
+    {
+      "epoch": 0,
+      "answer": "different",
+      "ranks": [
+        {
+          "rank": 0,
+          "batches": 8,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": 64,
+          "reported_length": 8,
+          "dataset_length": 64
+        },
+        {
+          "rank": 1,
+          "batches": 7,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": 60,
+          "reported_length": 7,
+          "dataset_length": 60
+        },
+        {
+          "rank": 2,
+          "batches": 8,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": 64,
+          "reported_length": 8,
+          "dataset_length": 64
+        },
+        {
+          "rank": 3,
+          "batches": 8,
+          "finished": true,
+          "last_batch_size": 8,
+          "samples": 64,
+          "reported_length": 8,
+          "dataset_length": 64
+        }
+      ]
+    }
+  ],
+  "problem": {
+    "epoch": 0,
+    "stops_first": [
+      1
+    ]
+  },
+  "cause": {
+    "kind": "different_data",
+    "explanation": "Each rank loads a different amount of data. Dataset \"Samples\" (common.py:38) has 64 samples on ranks 0, 2 and 3; 60 samples on rank 1.",
+    "fix": "Make every rank load the same amount of data, for example by splitting it into equal parts. Or load the same full dataset on every rank and let DistributedSampler split it.",
+    "class": "Samples",
+    "file": "common.py",
+    "line": 38
+  },
+  "notes": [],
+  "error": null,
+  "report": "PROBLEM: ranks do not get the same number of batches (epoch 0)\n\n  rank 0   8\n  rank 1   7   <- stops first\n  rank 2   8\n  rank 3   8\n\nWhat can happen:\n  Ranks 0, 2 and 3 start batch 8, but rank 1 has no batch left.\n  Training will probably freeze there, unless your loop handles uneven data.\n\nLikely cause:\n  Each rank loads a different amount of data. Dataset \"Samples\" (common.py:38)\n  has 64 samples on ranks 0, 2 and 3; 60 samples on rank 1.\n\nHow to fix it:\n  Make every rank load the same amount of data, for example by splitting it\n  into equal parts. Or load the same full dataset on every rank and let\n  DistributedSampler split it.\n\nMethod: counted batches of indices. The samples themselves were not loaded."
+}

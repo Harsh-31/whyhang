@@ -1,0 +1,93 @@
+{
+  "machine": {
+    "os": "Linux 4.19.0-gvisor (x86_64)",
+    "cpu": "unknown",
+    "cpu_count": 24,
+    "python": "3.12.16",
+    "torch": "2.16.0+cu132",
+    "cuda": "13.2",
+    "gpu": "NVIDIA L4",
+    "gpu_count": 4,
+    "nccl": "2.32.3",
+    "whyhang_commit": ""
+  },
+  "device": "cuda",
+  "timeout_seconds": 120.0,
+  "runs": [
+    {
+      "case": "case_a_custom_sampler",
+      "tool": "PyTorch normal",
+      "found": false,
+      "seconds": 120.0,
+      "rank_named": null,
+      "rank_correct": null,
+      "rank_votes": {},
+      "outcome": "frozen: ranks [0, 1, 2, 3] still running at the time limit",
+      "exit_codes": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "message": null
+    },
+    {
+      "case": "case_a_custom_sampler",
+      "tool": "PyTorch detail-ddp",
+      "found": true,
+      "seconds": 10.7,
+      "rank_named": 3,
+      "rank_correct": true,
+      "rank_votes": {
+        "0": 1,
+        "3": 3
+      },
+      "outcome": "mismatch reported by 4 of 4 ranks",
+      "exit_codes": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "message": "[rank0]: RuntimeError: Detected mismatch between collectives on ranks. Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=12, OpType=ALLREDUCE, TensorShape=[17], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cuda, layout=Strided (default), requi"
+    },
+    {
+      "case": "case_a_custom_sampler",
+      "tool": "PyTorch detail-ar",
+      "found": true,
+      "seconds": 8.2,
+      "rank_named": 3,
+      "rank_correct": true,
+      "rank_votes": {
+        "0": 1,
+        "3": 3
+      },
+      "outcome": "mismatch reported by 4 of 4 ranks",
+      "exit_codes": [
+        1,
+        1,
+        1,
+        1
+      ],
+      "message": "[rank0]: RuntimeError: Detected mismatch between collectives on ranks. Rank 0 is running collective: CollectiveFingerPrint(SequenceNumber=14, OpType=ALLREDUCE, TensorShape=[1, 16], TensorDtypes=[Float], TensorDeviceTypes=[TensorOptions(dtype=float (default), device=cuda, layout=Strided (default), re"
+    },
+    {
+      "case": "case_a_custom_sampler",
+      "tool": "whyhang",
+      "found": true,
+      "seconds": 3.3,
+      "rank_named": [
+        3
+      ],
+      "rank_correct": true,
+      "cause": "custom_sampler",
+      "cause_correct": true,
+      "outcome": "exit code 1 (problem)",
+      "exit_codes": [
+        1
+      ],
+      "message": "PROBLEM: ranks do not get the same number of batches (epoch 0)"
+    }
+  ],
+  "skipped": []
+}

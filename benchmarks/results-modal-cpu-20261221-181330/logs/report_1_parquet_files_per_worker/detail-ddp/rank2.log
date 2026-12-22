@@ -1,0 +1,9 @@
+Fatal Python error: Segmentation fault
+
+Current thread 0x00002b3e74f70340 (most recent call first):
+  File "/usr/local/lib/python3.12/site-packages/torch/nn/parallel/distributed.py", line 1487 in _ddp_init_helper
+  File "/usr/local/lib/python3.12/site-packages/torch/nn/parallel/distributed.py", line 1091 in __init__
+  File "/root/whyhang/benchmarks/cases/common.py", line 59 in train
+  File "/root/whyhang/benchmarks/cases/report_1_parquet_files_per_worker.py", line 69 in <module>
+
+Extension modules: torch._C, torch._C._dynamo.autograd_compiler, torch._C._dynamo.eval_frame, torch._C._dynamo.guards, torch._C._dynamo.utils, torch._C._fft, torch._C._linalg, torch._C._nested, torch._C._nn, torch._C._sparse, torch._C._special, cuda.bindings._internal.utils, cuda.bindings._internal.driver, cuda.bindings.cydriver, cuda.bindings.driver, cuda.bindings._internal.runtime_ptds, cuda.bindings._internal.runtime, cuda.bindings.cyruntime, cuda.bindings.runtime (total: 19)

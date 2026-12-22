@@ -1,18 +1,19 @@
 # whyhang
 
-In multi-GPU training, every GPU process ("rank") must take part in each shared step. If one rank runs out of batches before the others, the others wait for it forever, and the job freezes while the GPUs keep costing money. **whyhang finds this on a normal computer, without a GPU, before you start the job, and explains the cause in plain words.**
+In multi-GPU training, every GPU process ("rank") must take part in each shared step. If one rank runs out of batches before the others, the others wait for it. In our tests on 4 NVIDIA GPUs, the job then froze for 10 minutes without a word, until PyTorch's timeout; after that, a rank stayed frozen for good, or every rank exited as if training had succeeded. **whyhang finds this on a normal computer, without a GPU, before you start the job, and explains the cause in plain words.**
 
 ## Results so far
 
-Measured on one Mac (Apple M5, macOS, **CPU only**). Not yet measured on Linux or GPUs. Details and every command: [benchmarks/RESULTS.md](benchmarks/RESULTS.md).
+Measured on 4 NVIDIA L4 GPUs and on Linux CPUs (one run each, on Modal), and on one Mac (Apple M5, CPU only, two runs). Details and every command: [benchmarks/RESULTS.md](benchmarks/RESULTS.md).
 
-- **About a second instead of 3 to 4 minutes.** A small transformer (4.2M parameters) on 50,047 samples, where one rank gets one batch fewer. PyTorch's debug mode (`TORCH_DISTRIBUTED_DEBUG=DETAIL`) reported the mismatch after 182 and 226 seconds (two runs), because it has to train until the end of the epoch first. whyhang took 0.7 seconds, because it does not train.
+- **Seconds, before training.** whyhang answered in 3 to 8 seconds on Linux and in under a second on the Mac, because it does not train. PyTorch's debug mode (`TORCH_DISTRIBUTED_DEBUG=DETAIL`) has to train until the end of the epoch first: for a small transformer (4.2M parameters, 50,047 samples), 18.5 seconds on the 4 GPUs and 3 to 4 minutes on the Mac. Real jobs have much longer epochs; we did not measure one.
+- **Without any tool, the GPU job gave no useful error.** In 7 cases on GPUs, the job showed nothing for 10 minutes, then printed `Operation timed out after 600000 ms`. In 4 cases one rank stayed frozen after that; in 2, every rank exited with code 0, as if training had succeeded.
 - **4 real bug reports.** We reproduced four public reports about uneven batches and IterableDataset hangs (from the PyTorch forum, PyTorch GitHub and Hugging Face GitHub). whyhang found all four and named every short rank and the cause. Debug mode also found all four, but its messages clearly pointed to a short rank in only one of them, and even there it missed the second short rank.
 - **Debug mode catches bugs that whyhang does not.** See [below](#what-pytorchs-debug-mode-does-better).
 
 ## Install
 
-whyhang is not on PyPI yet. It needs Python 3.10 or newer and PyTorch. It is tested on macOS. It is written to work on Linux too, but that is not tested yet. Windows is not supported.
+whyhang is not on PyPI yet. It needs Python 3.10 or newer and PyTorch. It is tested on macOS and on Linux (in Modal's containers). Windows is not supported.
 
 ```bash
 git clone https://github.com/Harsh-31/whyhang.git
@@ -150,9 +151,9 @@ An "OK" means: every rank got the same number of batches in the epochs checked. 
 
 - **It found a bug whyhang cannot find.** In [case d](benchmarks/cases/case_d_different_operations.py), every rank gets the same data, but rank 0 calls `broadcast` while the others call `all_reduce`. Debug mode named the operations and rank 0. whyhang said "OK".
 - **It sees your real job**, with your real data and model. whyhang only looks at the DataLoader.
-- **It needs no code changes** on Linux: one environment variable (not tested here, because DDP crashed with it on our Mac).
+- **It needs no code changes** on GPUs: one environment variable. On 4 NVIDIA GPUs it worked with DDP and found every case in 9 to 12 seconds.
 
-What it does less well: it has to train until the freeze, it names the operation that differs but not the data problem behind it, and it often does not say clearly which rank is short. With 2 ranks, each rank blames the other. On macOS, it crashed every time when DDP was used, in PyTorch 2.11, 2.15 and 2.16 ([details](benchmarks/RESULTS.md#pytorch-crashes-with-detail-and-ddp-on-macos)).
+What it does less well: it has to train until the freeze, it names the operation that differs but not the data problem behind it, and it often does not say clearly which rank is short. With 2 ranks, each rank blames the other. On CPU, it crashed every time when DDP was used: on macOS in PyTorch 2.11, 2.15 and 2.16, and on Linux in Modal's sandbox in PyTorch 2.16 ([details](benchmarks/RESULTS.md#pytorch-crashes-with-detail-and-ddp-on-macos)).
 
 The two tools work well together: whyhang before you start a job, debug mode when a job freezes for a reason whyhang does not check.
 

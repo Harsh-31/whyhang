@@ -1,0 +1,18 @@
+rank 3: epoch 0 done after 8 steps
+[rank3]:[E1222 03:14:12.856873517 WorkNCCL.cpp:379] [TC][rank=3][name=0] Operation timed out after 600000 ms
+[rank3]:[E1222 03:14:12.959723749 WorkNCCL.cpp:379] [TC][rank=3][name=0] Operation timed out after 600115 ms
+[rank3]:[W1222 03:14:12.185298298 ProcessGroupNCCLBackend.cpp:401] [TC] ProcessGroupNCCL::shutdown: finalize() raised, treating as no-op: Work timed out during finalize
+Exception raised from finalize at /__w/pytorch/pytorch/torch/csrc/distributed/c10d/nccl2/ProcessGroupNCCL.cpp:628 (most recent call first):
+frame #0: c10::Error::Error(c10::SourceLocation, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >) + 0x9d (0x2acde17255bd in /usr/local/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #1: c10::detail::torchCheckFail(char const*, char const*, unsigned int, char const*) + 0x69 (0x2acde16a46a3 in /usr/local/lib/python3.12/site-packages/torch/lib/libc10.so)
+frame #2: c10d::nccl2::ProcessGroupNCCL::finalize() + 0x2d1 (0x2ace80ab65c1 in /usr/local/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #3: c10d::nccl2::ProcessGroupNCCL::shutdown() + 0x25 (0x2ace80af1075 in /usr/local/lib/python3.12/site-packages/torch/lib/libtorch_cuda.so)
+frame #4: <unknown function> + 0x6a27a4a (0x2ace6e20ea4a in /usr/local/lib/python3.12/site-packages/torch/lib/libtorch_cpu.so)
+frame #5: <unknown function> + 0x1074ea8 (0x2ace67003ea8 in /usr/local/lib/python3.12/site-packages/torch/lib/libtorch_python.so)
+frame #6: <unknown function> + 0x417d02 (0x2ace663a6d02 in /usr/local/lib/python3.12/site-packages/torch/lib/libtorch_python.so)
+<omitting python frames>
+frame #18: <unknown function> + 0x29ca8 (0x2acde0052ca8 in /usr/lib/x86_64-linux-gnu/libc.so.6)
+frame #19: __libc_start_main + 0x85 (0x2acde0052d65 in /usr/lib/x86_64-linux-gnu/libc.so.6)
+frame #20: _start + 0x21 (0x5581baa57071 in /usr/local/bin/python)
+
+rank 3: finished

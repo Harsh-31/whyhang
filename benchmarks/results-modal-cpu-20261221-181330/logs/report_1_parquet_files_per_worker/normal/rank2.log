@@ -1,0 +1,13 @@
+[rank2]: Traceback (most recent call last):
+[rank2]:   File "/root/whyhang/benchmarks/cases/report_1_parquet_files_per_worker.py", line 69, in <module>
+[rank2]:     train(build_dataloader)
+[rank2]:   File "/root/whyhang/benchmarks/cases/common.py", line 79, in train
+[rank2]:     (end_of_epoch or average_across_ranks)(total)
+[rank2]:   File "/root/whyhang/benchmarks/cases/common.py", line 93, in average_across_ranks
+[rank2]:     dist.all_reduce(value)
+[rank2]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/c10d_logger.py", line 85, in wrapper
+[rank2]:     return func(*args, **kwargs)
+[rank2]:            ^^^^^^^^^^^^^^^^^^^^^
+[rank2]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/distributed_c10d.py", line 3974, in all_reduce
+[rank2]:     work.wait()
+[rank2]: RuntimeError: [/__w/pytorch/pytorch/third_party/gloo/gloo/transport/tcp/pair.cc:545] Read error [127.0.0.1]:52080: Connection reset by peer. This is typically caused by a remote worker hanging or bugs in the application. Check the logs of the remote worker before reporting an error. GLHF! 🏖️

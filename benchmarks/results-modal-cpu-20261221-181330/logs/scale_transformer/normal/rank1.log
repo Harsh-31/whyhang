@@ -1,0 +1,20 @@
+rank 1: step 50 at 35.6 s
+rank 1: step 100 at 66.1 s
+rank 1: step 150 at 98.1 s
+rank 1: step 200 at 128.1 s
+rank 1: step 250 at 159.2 s
+rank 1: step 300 at 192.4 s
+rank 1: step 350 at 226.1 s
+[rank1]: Traceback (most recent call last):
+[rank1]:   File "/root/whyhang/benchmarks/cases/scale_transformer.py", line 118, in <module>
+[rank1]:     main()
+[rank1]:   File "/root/whyhang/benchmarks/cases/scale_transformer.py", line 106, in main
+[rank1]:     average_gradients(model)
+[rank1]:   File "/root/whyhang/benchmarks/cases/scale_transformer.py", line 77, in average_gradients
+[rank1]:     dist.all_reduce(flat)
+[rank1]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/c10d_logger.py", line 85, in wrapper
+[rank1]:     return func(*args, **kwargs)
+[rank1]:            ^^^^^^^^^^^^^^^^^^^^^
+[rank1]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/distributed_c10d.py", line 3974, in all_reduce
+[rank1]:     work.wait()
+[rank1]: RuntimeError: [/__w/pytorch/pytorch/third_party/gloo/gloo/transport/tcp/pair.cc:561] Connection closed by peer [127.0.0.1]:29512. This is typically caused by a remote worker crashing. Check the logs of the remote worker before reporting an error. GLHF! 🏖️

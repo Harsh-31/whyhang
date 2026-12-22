@@ -1,0 +1,15 @@
+[rank3]: Traceback (most recent call last):
+[rank3]:   File "/root/whyhang/benchmarks/cases/case_d_different_operations.py", line 28, in <module>
+[rank3]:     train(build_dataloader, end_of_epoch)
+[rank3]:   File "/root/whyhang/benchmarks/cases/common.py", line 79, in train
+[rank3]:     (end_of_epoch or average_across_ranks)(total)
+[rank3]:   File "/root/whyhang/benchmarks/cases/case_d_different_operations.py", line 24, in end_of_epoch
+[rank3]:     average_across_ranks(total)
+[rank3]:   File "/root/whyhang/benchmarks/cases/common.py", line 93, in average_across_ranks
+[rank3]:     dist.all_reduce(value)
+[rank3]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/c10d_logger.py", line 85, in wrapper
+[rank3]:     return func(*args, **kwargs)
+[rank3]:            ^^^^^^^^^^^^^^^^^^^^^
+[rank3]:   File "/usr/local/lib/python3.12/site-packages/torch/distributed/distributed_c10d.py", line 3974, in all_reduce
+[rank3]:     work.wait()
+[rank3]: RuntimeError: [/__w/pytorch/pytorch/third_party/gloo/gloo/transport/tcp/pair.cc:561] Connection closed by peer [127.0.0.1]:39606. This is typically caused by a remote worker crashing. Check the logs of the remote worker before reporting an error. GLHF! 🏖️
