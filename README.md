@@ -4,7 +4,7 @@ In multi-GPU training, every GPU process ("rank") must take part in each shared 
 
 ## Results so far
 
-Measured on 4 NVIDIA L4 GPUs and on Linux CPUs (one run each, on Modal), and on one Mac (Apple M5, CPU only, two runs). Details and every command: [benchmarks/RESULTS.md](benchmarks/RESULTS.md).
+Measured on 4 NVIDIA L4 GPUs and on Linux CPUs (one run each, on Modal), and on one Mac (Apple M5, CPU only, two runs). Details and every command: [benchmarks/RESULTS.md](https://github.com/Harsh-31/whyhang/blob/master/benchmarks/RESULTS.md).
 
 - **Seconds, before training.** whyhang answered in 3 to 8 seconds on Linux and in under a second on the Mac, because it does not train. PyTorch's debug mode (`TORCH_DISTRIBUTED_DEBUG=DETAIL`) has to train until the end of the epoch first: for a small transformer (4.2M parameters, 50,047 samples), 18.5 seconds on the 4 GPUs and 3 to 4 minutes on the Mac. Real jobs have much longer epochs; we did not measure one.
 - **Without any tool, the GPU job gave no useful error.** In 7 cases on GPUs, the job showed nothing for 10 minutes, then printed `Operation timed out after 600000 ms`. In 4 cases one rank stayed frozen after that; in 2, every rank exited with code 0, as if training had succeeded.
@@ -13,7 +13,13 @@ Measured on 4 NVIDIA L4 GPUs and on Linux CPUs (one run each, on Modal), and on 
 
 ## Install
 
-whyhang is not on PyPI yet. It needs Python 3.10 or newer and PyTorch. It is tested on macOS and on Linux (in Modal's containers). Windows is not supported.
+It needs Python 3.10 or newer and PyTorch. It is tested on macOS and on Linux (in Modal's containers). Windows is not supported.
+
+```bash
+pip install whyhang
+```
+
+Or from source:
 
 ```bash
 git clone https://github.com/Harsh-31/whyhang.git
@@ -23,7 +29,7 @@ pip install .
 
 ## Try it in 5 minutes
 
-The [examples/](examples/) folder has a training script with a hidden bug: a custom sampler that does not even out the leftovers.
+The [examples/](https://github.com/Harsh-31/whyhang/tree/master/examples) folder has a training script with a hidden bug: a custom sampler that does not even out the leftovers.
 
 ```bash
 cd examples
@@ -149,11 +155,11 @@ An "OK" means: every rank got the same number of batches in the epochs checked. 
 
 `TORCH_DISTRIBUTED_DEBUG=DETAIL` checks every collective operation while your job runs. In our tests:
 
-- **It found a bug whyhang cannot find.** In [case d](benchmarks/cases/case_d_different_operations.py), every rank gets the same data, but rank 0 calls `broadcast` while the others call `all_reduce`. Debug mode named the operations and rank 0. whyhang said "OK".
+- **It found a bug whyhang cannot find.** In [case d](https://github.com/Harsh-31/whyhang/blob/master/benchmarks/cases/case_d_different_operations.py), every rank gets the same data, but rank 0 calls `broadcast` while the others call `all_reduce`. Debug mode named the operations and rank 0. whyhang said "OK".
 - **It sees your real job**, with your real data and model. whyhang only looks at the DataLoader.
 - **It needs no code changes** on GPUs: one environment variable. On 4 NVIDIA GPUs it worked with DDP and found every case in 9 to 12 seconds.
 
-What it does less well: it has to train until the freeze, it names the operation that differs but not the data problem behind it, and it often does not say clearly which rank is short. With 2 ranks, each rank blames the other. On CPU, it crashed every time when DDP was used: on macOS in PyTorch 2.11, 2.15 and 2.16, and on Linux in Modal's sandbox in PyTorch 2.16 ([details](benchmarks/RESULTS.md#pytorch-crashes-with-detail-and-ddp-on-macos)).
+What it does less well: it has to train until the freeze, it names the operation that differs but not the data problem behind it, and it often does not say clearly which rank is short. With 2 ranks, each rank blames the other. On CPU, it crashed every time when DDP was used: on macOS in PyTorch 2.11, 2.15 and 2.16, and on Linux in Modal's sandbox in PyTorch 2.16 ([details](https://github.com/Harsh-31/whyhang/blob/master/benchmarks/RESULTS.md#pytorch-crashes-with-detail-and-ddp-on-macos)).
 
 The two tools work well together: whyhang before you start a job, debug mode when a job freezes for a reason whyhang does not check.
 
@@ -183,4 +189,4 @@ whyhang runs only the function you name, on your computer. It sends nothing anyw
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](https://github.com/Harsh-31/whyhang/blob/master/LICENSE).
