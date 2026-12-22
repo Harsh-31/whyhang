@@ -12,3 +12,6 @@ drafts/
 
 # Project plan, kept local
 Build_Spec.md
+
+# API keys: never commit
+video/elevenlabs-key.txt
