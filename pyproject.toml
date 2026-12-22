@@ -4,13 +4,33 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "whyhang"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Check on a CPU that every rank gets the same number of batches in multi-GPU PyTorch training."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
+authors = [{ name = "Harsh Sharma" }]
+keywords = ["pytorch", "distributed", "ddp", "dataloader", "hang", "deadlock", "multi-gpu"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Debuggers",
+]
 dependencies = ["torch"]
+
+[project.urls]
+Homepage = "https://github.com/Harsh-31/whyhang"
+Issues = "https://github.com/Harsh-31/whyhang/issues"
+Benchmarks = "https://github.com/Harsh-31/whyhang/blob/master/benchmarks/RESULTS.md"
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]
